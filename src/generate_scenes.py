@@ -9,6 +9,10 @@ Displacement convention (normalized by image size):
     vertical:   d = (y_reference - y_target) / H   -> d > 0 means "above"
 (image coordinates have their origin at the top-left corner)
 
+A constant offset on the perpendicular axis (default 0.15) keeps both objects
+visible at every step, including d = 0 (aligned centres), which is labelled
+"ambiguous" and excluded from accuracy.
+
 Usage:
     python src/generate_scenes.py --out data/scenes --variants 12
 """
@@ -73,6 +77,8 @@ def sample_variants(n, rng):
             # small jitter of the reference position around the centre
             "ref_x": 0.5 + rng.uniform(-0.05, 0.05),
             "ref_y": 0.5 + rng.uniform(-0.05, 0.05),
+            # side of the perpendicular offset alternates so the target is not always on the same side
+            "perp_sign": 1 if i % 2 == 0 else -1,
         })
     return variants
 
@@ -85,6 +91,8 @@ def main():
     ap.add_argument("--dmax", type=float, default=0.35, help="max normalized displacement")
     ap.add_argument("--steps", type=int, default=21, help="number of displacement levels (odd -> includes 0)")
     ap.add_argument("--axes", default="horizontal,vertical")
+    ap.add_argument("--perp-offset", type=float, default=0.15,
+                    help="constant separation on the perpendicular axis (normalized) so objects never overlap")
     ap.add_argument("--seed", type=int, default=0)
     args = ap.parse_args()
 
@@ -99,10 +107,11 @@ def main():
         for v in variants:
             for d in levels:
                 rx, ry = v["ref_x"] * W, v["ref_y"] * H
+                off = v["perp_sign"] * args.perp_offset
                 if axis == "horizontal":
-                    tx, ty = rx + d * W, ry
+                    tx, ty = rx + d * W, ry + off * H
                 else:  # vertical: positive d = above = smaller y
-                    tx, ty = rx, ry - d * H
+                    tx, ty = rx + off * W, ry - d * H
                 ts, rs = v["target_size"] * W, v["ref_size"] * W
 
                 img = Image.new("RGB", (W, H), BACKGROUNDS[v["background"]])
@@ -124,7 +133,7 @@ def main():
                     "ref_x": round(rx, 2), "ref_y": round(ry, 2),
                     "target_size_px": round(ts, 2), "ref_size_px": round(rs, 2),
                     "background": v["background"],
-                    "ambiguous": bool(abs(d) < 1e-9),
+                    "ambiguous": bool(abs(d) < 1e-9),  # centres aligned on the tested axis
                     "overlap": boxes_overlap((tx, ty), (rx, ry), ts, rs),
                     "in_frame": inside,
                 })
