@@ -1,0 +1,11 @@
+# scene generation and analysis
+pillow>=10.0
+numpy>=1.24
+pandas>=2.0
+scipy>=1.10
+matplotlib>=3.7
+# model inference (GPU recommended, e.g. Google Colab T4)
+torch>=2.2
+transformers>=4.57
+accelerate>=0.30
+num2words  # required by the SmolVLM processor
