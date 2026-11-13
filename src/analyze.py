@@ -9,7 +9,10 @@ Transition model (fitted to the continuous p_yes values):
     P(yes | d) = 1 / (1 + exp(-k (d - b)))
     b      : decision boundary (point of subjective equality); ideal value 0
     k      : sensitivity (slope); larger = sharper transition
-    width  : 4.394 / k = displacement range between 10% and 90% "yes"
+    width  : 4.394 / k = displacement range between 10% and 90% of the transition
+    g, l   : floor (P(yes) when the relation is clearly false) and lapse
+             (1 - P(yes) when it is clearly true); the fitted curve is
+             g + (1 - g - l) / (1 + exp(-k (d - b)))
 Confidence intervals come from a bootstrap over visual variants.
 For the negative question (left/below), d is mirrored so that every curve
 should rise from "no" to "yes" as the queried relation becomes true.
@@ -34,18 +37,20 @@ warnings.filterwarnings("ignore", category=RuntimeWarning)
 K_MAX = 500.0  # upper bound on the slope; fits that hit it are reported as "step-like"
 
 
-def logistic(d, b, k):
-    return 1.0 / (1.0 + np.exp(-k * (d - b)))
+def logistic(d, b, k, g=0.0, l=0.0):
+    """Psychometric curve with floor g (guess rate) and lapse l: g + (1-g-l) / (1 + exp(-k (d - b)))."""
+    return g + (1.0 - g - l) / (1.0 + np.exp(-k * (d - b)))
 
 
-def fit_curve(d, p):
-    """Least-squares logistic fit. Returns (b, k) or (nan, nan) if it fails."""
+def fit_curve(d, p, full=False):
+    """Least-squares fit of the 4-parameter psychometric curve.
+    Returns (b, k) or, with full=True, (b, k, g, l); NaNs if the fit fails."""
     try:
-        (b, k), _ = curve_fit(logistic, d, p, p0=[0.0, 20.0],
-                              bounds=([-0.5, 0.0], [0.5, K_MAX]), maxfev=20000)
-        return b, k
+        params, _ = curve_fit(logistic, d, p, p0=[0.0, 20.0, 0.02, 0.02],
+                              bounds=([-0.5, 0.0, 0.0, 0.0], [0.5, K_MAX, 0.5, 0.5]), maxfev=40000)
+        return tuple(params) if full else tuple(params[:2])
     except Exception:
-        return np.nan, np.nan
+        return (np.nan,) * (4 if full else 2)
 
 
 def bootstrap_fit(df, n_boot=500, seed=0):
@@ -110,7 +115,7 @@ def analyse(res, out, n_boot):
         acc = (valid.answer == valid["gt"]).mean()
         near = valid[valid.d.abs() <= 0.105]
         far = valid[valid.d.abs() > 0.21]
-        b, k = fit_curve(g.d_eff.values, g.p_yes.values)
+        b, k, gamma, lam = fit_curve(g.d_eff.values, g.p_yes.values, full=True)
         bs, ks = bootstrap_fit(g, n_boot=n_boot)
         flip, both_ok = mirror_metrics(g)
         blind = res[(res.model == model) & (res.condition == "blind") &
@@ -124,6 +129,7 @@ def analyse(res, out, n_boot):
             "boundary_b": b, "b_lo": ci(bs)[0], "b_hi": ci(bs)[1],
             "slope_k": k, "k_lo": ci(ks)[0], "k_hi": ci(ks)[1],
             "width_10_90": 4.394 / k if k and k > 0 else np.nan,
+            "floor_gamma": gamma, "lapse_lambda": lam,
             "step_like": bool(k >= K_MAX * 0.99) if not np.isnan(k) else False,
             "mirror_flip": flip, "mirror_both_correct": both_ok,
             "monotonicity_viol": monotonicity_violations(g),
@@ -182,7 +188,8 @@ def plot_curves(spatial, metrics, out):
                                capsize=2, label=label)
             r = metrics[(metrics.model == model) & (metrics.axis == axis) & (metrics.qtype == qtype)]
             if len(r) and not np.isnan(r.boundary_b.iloc[0]):
-                ax.plot(xs, logistic(xs, r.boundary_b.iloc[0], r.slope_k.iloc[0]),
+                ax.plot(xs, logistic(xs, r.boundary_b.iloc[0], r.slope_k.iloc[0],
+                                     r.floor_gamma.iloc[0], r.lapse_lambda.iloc[0]),
                         color=line[0].get_color(), lw=1)
         ax.axvline(0, color="gray", ls=":", lw=0.8)
         ax.axhline(0.5, color="gray", ls=":", lw=0.8)
@@ -208,7 +215,7 @@ def main():
     m = analyse(res, args.out, args.n_boot)
     pd.set_option("display.width", 200)
     print(m[["model", "axis", "qtype", "accuracy", "acc_near", "boundary_b", "width_10_90",
-             "mirror_both_correct", "contradiction_rate", "blind_yes_rate"]].round(3).to_string(index=False))
+             "floor_gamma", "lapse_lambda", "mirror_both_correct", "contradiction_rate", "blind_yes_rate"]].round(3).to_string(index=False))
     print(f"\nWrote metrics, LaTeX table and figures to {args.out}/")
 
 
