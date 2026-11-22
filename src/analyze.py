@@ -43,11 +43,14 @@ def logistic(d, b, k, g=0.0, l=0.0):
 
 
 def fit_curve(d, p, full=False):
-    """Least-squares fit of the 4-parameter psychometric curve.
+    """Weighted least-squares fit of the 4-parameter psychometric curve to the mean
+    P(yes) at each displacement (works for model probabilities and for 0/1 human answers).
     Returns (b, k) or, with full=True, (b, k, g, l); NaNs if the fit fails."""
+    df = pd.DataFrame({"d": d, "p": p}).groupby("d").p.agg(["mean", "size"]).reset_index()
     try:
-        params, _ = curve_fit(logistic, d, p, p0=[0.0, 20.0, 0.02, 0.02],
-                              bounds=([-0.5, 0.0, 0.0, 0.0], [0.5, K_MAX, 0.5, 0.5]), maxfev=40000)
+        params, _ = curve_fit(logistic, df.d.values, df["mean"].values, p0=[0.0, 20.0, 0.02, 0.02],
+                              sigma=1 / np.sqrt(df["size"].values),
+                              bounds=([-0.5, 0.0, 0.0, 0.0], [0.5, K_MAX, 0.5, 0.5]), maxfev=4000)
         return tuple(params) if full else tuple(params[:2])
     except Exception:
         return (np.nan,) * (4 if full else 2)
@@ -104,13 +107,21 @@ def analyse(res, out, n_boot):
     res = res.copy()
     res["ambiguous"] = res["ambiguous"].astype(str).str.lower() == "true"
     res["overlap"] = res["overlap"].astype(str).str.lower() == "true"
+    # older result files have no scene_set / image_size columns
+    if "scene_set" not in res:
+        res["scene_set"] = "scenes"
+    if "image_size" not in res:
+        res["image_size"] = 512
+    res["scene_set"] = res["scene_set"].fillna("scenes")
+    res["image_size"] = res["image_size"].fillna(512).astype(int)
     img = res[res.condition == "image"]
     spatial = img[img.qtype.isin(["positive", "negative"])].copy()
     # mirror d for the negative question so all curves increase with "truth"
     spatial["d_eff"] = np.where(spatial.qtype == "positive", spatial.d, -spatial.d)
 
     rows = []
-    for (model, axis, qtype), g in spatial.groupby(["model", "axis", "qtype"]):
+    keys = ["model", "scene_set", "image_size", "axis", "qtype"]
+    for (model, sset, size, axis, qtype), g in spatial.groupby(keys):
         valid = g[~g.ambiguous]
         acc = (valid.answer == valid["gt"]).mean()
         near = valid[valid.d.abs() <= 0.105]
@@ -118,17 +129,20 @@ def analyse(res, out, n_boot):
         b, k, gamma, lam = fit_curve(g.d_eff.values, g.p_yes.values, full=True)
         bs, ks = bootstrap_fit(g, n_boot=n_boot)
         flip, both_ok = mirror_metrics(g)
-        blind = res[(res.model == model) & (res.condition == "blind") &
+        blind = res[(res.model == model) & (res.condition == "blind") & (res.scene_set == sset) &
                     (res.axis == axis) & (res.qtype == qtype)]
+        width = 4.394 / k if k and k >= 1.0 else np.nan  # k < 1: no transition within the tested range
         rows.append({
-            "model": model, "axis": axis, "qtype": qtype, "n": len(valid),
+            "model": model, "scene_set": sset, "image_size": size,
+            "axis": axis, "qtype": qtype, "n": len(valid),
             "accuracy": acc,
             "acc_near": (near.answer == near["gt"]).mean() if len(near) else np.nan,
             "acc_far": (far.answer == far["gt"]).mean() if len(far) else np.nan,
             "invalid_rate": (g.answer == "invalid").mean(),
             "boundary_b": b, "b_lo": ci(bs)[0], "b_hi": ci(bs)[1],
             "slope_k": k, "k_lo": ci(ks)[0], "k_hi": ci(ks)[1],
-            "width_10_90": 4.394 / k if k and k > 0 else np.nan,
+            "width_10_90": width,
+            "width_px": width * size, "boundary_px": b * size,
             "floor_gamma": gamma, "lapse_lambda": lam,
             "step_like": bool(k >= K_MAX * 0.99) if not np.isnan(k) else False,
             "mirror_flip": flip, "mirror_both_correct": both_ok,
@@ -139,7 +153,8 @@ def analyse(res, out, n_boot):
 
     # contradiction: positive and negative questions answered the same way
     for r in rows:
-        g = spatial[(spatial.model == r["model"]) & (spatial.axis == r["axis"]) & (~spatial.ambiguous)]
+        g = spatial[(spatial.model == r["model"]) & (spatial.scene_set == r["scene_set"]) &
+                    (spatial.image_size == r["image_size"]) & (spatial.axis == r["axis"]) & (~spatial.ambiguous)]
         piv = g.pivot_table(index="scene_id", columns="qtype", values="answer", aggfunc="first")
         if {"positive", "negative"} <= set(piv.columns):
             r["contradiction_rate"] = (piv.positive == piv.negative).mean()
@@ -178,15 +193,19 @@ def write_latex(m, path):
 
 
 def plot_curves(spatial, metrics, out):
-    xs = np.linspace(spatial.d_eff.min(), spatial.d_eff.max(), 300)
-    for axis, ga in spatial.groupby("axis"):
+    for (sset, axis), ga in spatial.groupby(["scene_set", "axis"]):
+        xs = np.linspace(ga.d_eff.min(), ga.d_eff.max(), 300)
+        several_sizes = ga.image_size.nunique() > 1
         fig, ax = plt.subplots(figsize=(3.5, 2.6))  # IEEE single-column width
-        for (model, qtype), g in ga.groupby(["model", "qtype"]):
+        for (model, size, qtype), g in ga.groupby(["model", "image_size", "qtype"]):
             stats = g.groupby("d_eff").p_yes.agg(["mean", "sem"]).reset_index()
             label = f"{str(model).split('/')[-1]} ({qtype[:3]}.)"
-            line = ax.errorbar(stats.d_eff, stats["mean"], yerr=stats["sem"], fmt="o", ms=3,
-                               capsize=2, label=label)
-            r = metrics[(metrics.model == model) & (metrics.axis == axis) & (metrics.qtype == qtype)]
+            if several_sizes:
+                label += f" {size}px"
+            line = ax.errorbar(stats.d_eff, stats["mean"], yerr=stats["sem"], fmt="o", ms=2.5,
+                               capsize=1.5, label=label)
+            r = metrics[(metrics.model == model) & (metrics.scene_set == sset) & (metrics.image_size == size)
+                        & (metrics.axis == axis) & (metrics.qtype == qtype)]
             if len(r) and not np.isnan(r.boundary_b.iloc[0]):
                 ax.plot(xs, logistic(xs, r.boundary_b.iloc[0], r.slope_k.iloc[0],
                                      r.floor_gamma.iloc[0], r.lapse_lambda.iloc[0]),
@@ -195,12 +214,13 @@ def plot_curves(spatial, metrics, out):
         ax.axhline(0.5, color="gray", ls=":", lw=0.8)
         ax.set_xlabel("Signed displacement $d$ (true for $d>0$)", fontsize=8)
         ax.set_ylabel("P(yes)")
-        ax.set_title(f"{axis.capitalize()} relations", fontsize=9)
+        ax.set_title(f"{axis.capitalize()} relations ({sset})", fontsize=9)
         ax.set_ylim(-0.03, 1.03)
-        ax.legend(fontsize=6, loc="lower right")
+        ax.legend(fontsize=5.5, loc="lower right")
         fig.tight_layout()
+        name = f"curves_{axis}" if sset == "scenes" else f"curves_{sset}_{axis}"
         for ext in ("pdf", "png"):
-            fig.savefig(os.path.join(out, f"curves_{axis}.{ext}"), dpi=300)
+            fig.savefig(os.path.join(out, f"{name}.{ext}"), dpi=300)
         plt.close(fig)
 
 
@@ -208,14 +228,14 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--results", nargs="+", required=True, help="result CSV files (globs allowed)")
     ap.add_argument("--out", default="analysis")
-    ap.add_argument("--n-boot", type=int, default=500)
+    ap.add_argument("--n-boot", type=int, default=300)
     args = ap.parse_args()
     files = sorted({f for pat in args.results for f in glob.glob(pat)})
     res = pd.concat([pd.read_csv(f) for f in files], ignore_index=True)
     m = analyse(res, args.out, args.n_boot)
     pd.set_option("display.width", 200)
-    print(m[["model", "axis", "qtype", "accuracy", "acc_near", "boundary_b", "width_10_90",
-             "floor_gamma", "lapse_lambda", "mirror_both_correct", "contradiction_rate", "blind_yes_rate"]].round(3).to_string(index=False))
+    print(m[["model", "scene_set", "image_size", "axis", "qtype", "accuracy", "acc_near",
+             "boundary_b", "width_10_90", "width_px", "floor_gamma", "lapse_lambda", "mirror_both_correct", "contradiction_rate", "blind_yes_rate"]].round(3).to_string(index=False))
     print(f"\nWrote metrics, LaTeX table and figures to {args.out}/")
 
 

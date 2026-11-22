@@ -23,6 +23,8 @@ first step of a master's thesis at Universidad Tecnológica de Pereira.
 src/generate_scenes.py   synthetic scenes + scenes.csv with exact coordinates
 src/run_vlm.py           queries a Hugging Face VLM (or a mock model) and saves answers
 src/analyze.py           metrics, LaTeX table and transition-curve figures
+src/risk.py              robot-level risk: P(wrong relation) vs separation, minimum safe separation
+src/build_human_study.py self-contained HTML test for human observers (same scenes and questions)
 notebooks/pilot_colab.ipynb   end-to-end run on Google Colab (GPU)
 paper/                   IEEE LaTeX source of the short paper
 ```
@@ -44,6 +46,21 @@ python src/run_vlm.py --scenes data/scenes --model HuggingFaceTB/SmolVLM2-2.2B-I
 
 # 4. analysis
 python src/analyze.py --results "results/qwen*.csv" "results/smol*.csv" --out analysis
+```
+
+### Additional experiments
+
+```bash
+# fine sweep near the boundary at three image sizes (is the blind zone fixed in pixels?)
+for s in 256 512 1024; do
+  python src/generate_scenes.py --out data/fine_$s --axes horizontal --variants 8 --dmax 0.1 --steps 41 --size $s
+done
+# larger model in 4-bit on a 16 GB GPU
+python src/run_vlm.py --scenes data/scenes --model Qwen/Qwen2.5-VL-7B-Instruct --quant4 --out results/qwen25vl7b.csv
+# robot-level risk and minimum safe separation
+python src/risk.py --results "results/*.csv" --out analysis --workspace-cm 60
+# human observers: open the HTML, each participant downloads human_<ID>.csv into results/
+python src/build_human_study.py --sets data/scenes data/fine_512 --variants 4 --out human_study.html
 ```
 
 `run_vlm.py` appends to its output file and skips scenes already processed, so

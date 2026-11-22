@@ -1,0 +1,135 @@
+session_id   n  displayed_px  viewport   acc  acc_easy  yes_rate  rt_median_ms               status
+  4ct1nq7d 332           512  1536x695 0.784     1.000     0.274        2737.5             included
+  6nb7s9ik 332           512  1536x826 0.975     0.988     0.476        5581.5             included
+  bn5ym3dt 332           512  1536x872 0.794     0.988     0.295        1816.0             included
+  c64ip754 332           512  1910x962 0.969     0.975     0.464        2740.5             included
+  jed9l39q 332           512  1920x953 0.966     0.988     0.488        2161.5             included
+  pwfnufne 332           512  1536x827 0.603     0.750     0.099        1624.5 excluded_easy_trials
+  r9un1cd3 332           512  1366x633 0.966     0.975     0.473        2597.5             included
+  txypvwp9 332           512  1536x731 0.956     0.975     0.476        4558.5             included
+  uhblvjfb 332           320   384x789 0.947     0.988     0.473        3104.5        small_display
+  v94ut3j4 332           512 2048x1070 0.975     1.000     0.470        2063.0             included
+  v9ayr3pd 332           512  1707x932 0.994     1.000     0.491        2470.5             included
+  xa0y039c 332           512  1920x963 0.988     1.000     0.491        2705.5             included
+  y2bgppgd 332           512  1495x752 0.938     0.950     0.494        2643.0             included 
+
+        model scene_set  image_size relation  n_units   acc  acc_near  acc_far  wrong_mass  gamma  lambda  width  width_px    d50  d50_lo  d50_hi  contradiction
+        Human  fine_512         512     left       11 0.908     0.908      NaN         NaN  0.018   0.117  0.016     8.086  0.008   0.005   0.020            NaN
+        Human  fine_512         512    right       11 0.899     0.899      NaN         NaN  0.029   0.144  0.011     5.493  0.006   0.004   0.017            NaN
+        Human    scenes         512     left       11 0.964     0.936    0.972         NaN  0.035   0.025  0.048    24.804  0.020   0.002   0.042            NaN
+        Human    scenes         512    right       11 0.966     0.935    0.994         NaN  0.012   0.031  0.050    25.626  0.017   0.003   0.032            NaN
+        Human    scenes         512    below       11 0.977     0.909    0.989         NaN  0.009   0.005  0.069    35.490  0.043   0.015   0.062            NaN
+        Human    scenes         512    above       11 0.973     0.960    0.983         NaN  0.005   0.023  0.016     8.262  0.028  -0.007   0.033            NaN
+Qwen2.5-VL-3B      conf         512     left       12 0.979     0.931    1.000       0.037  0.005   0.000  0.116    59.348  0.019   0.013   0.024          0.035
+Qwen2.5-VL-3B      conf         512    right       12 0.944     0.812    1.000       0.061  0.000   0.000  0.185    94.917 -0.001  -0.007   0.004          0.035
+Qwen2.5-VL-3B      conf         512    below       12 0.821     0.806    0.828       0.261  0.400   0.058  0.174    89.197 -0.034  -1.029  -0.004          0.177
+Qwen2.5-VL-3B      conf         512    above       12 0.998     0.993    1.000       0.090  0.065   0.036  0.145    74.423  0.011   0.003   0.020          0.177
+Qwen2.5-VL-3B fine_1024        1024     left        8 0.922     0.922      NaN       0.138  0.015   0.002  0.092    94.096  0.003  -0.012   0.022          0.153
+Qwen2.5-VL-3B fine_1024        1024    right        8 0.769     0.769      NaN       0.239  0.000   0.000  0.172   176.283  0.007  -0.039   0.044          0.153
+Qwen2.5-VL-3B  fine_256         256     left        8 0.800     0.800      NaN       0.240  0.023   0.000  0.163    41.640  0.011  -0.026   0.046          0.125
+Qwen2.5-VL-3B  fine_256         256    right        8 0.675     0.675      NaN       0.322  0.000   0.000  0.270    69.233 -0.001  -0.065   0.056          0.125
+Qwen2.5-VL-3B  fine_512         512     left        8 0.888     0.888      NaN       0.146  0.000   0.000  0.095    48.577  0.014  -0.006   0.035          0.122
+Qwen2.5-VL-3B  fine_512         512    right        8 0.791     0.791      NaN       0.231  0.000   0.000  0.163    83.411 -0.001  -0.039   0.042          0.122
+Qwen2.5-VL-3B    scenes         512     left       12 0.979     0.931    1.000       0.032  0.003   0.000  0.108    55.132  0.016  -0.003   0.033          0.029
+Qwen2.5-VL-3B    scenes         512    right       12 0.950     0.833    1.000       0.056  0.000   0.000  0.175    89.677 -0.000  -0.041   0.030          0.029
+Qwen2.5-VL-3B    scenes         512    below       12 0.900     0.903    0.885       0.248  0.338   0.088  0.180    92.355 -0.015  -0.045   0.005          0.104
+Qwen2.5-VL-3B    scenes         512    above       12 0.979     0.931    1.000       0.114  0.082   0.072  0.142    72.850  0.016   0.003   0.036          0.104
+Qwen2.5-VL-7B      conf         512     left       12 0.975     0.917    1.000       0.064  0.020   0.000  0.157    80.282  0.029   0.019   0.038          0.046
+Qwen2.5-VL-7B      conf         512    right       12 0.967     0.889    1.000       0.063  0.014   0.000  0.179    91.457  0.008  -0.007   0.021          0.046
+Qwen2.5-VL-7B      conf         512    below       12 0.985     0.951    1.000       0.043  0.009   0.007  0.123    62.801  0.016   0.007   0.024          0.058
+Qwen2.5-VL-7B      conf         512    above       12 0.952     0.840    1.000       0.053  0.003   0.006  0.095    48.804  0.046   0.034   0.059          0.058
+SmolVLM2-2.2B      conf         512     left       12 0.675     0.562    0.750       0.346  0.500   0.018  0.452   231.274 -3.736  -4.841  -0.192          0.494
+SmolVLM2-2.2B      conf         512    right       12 0.794     0.618    0.891       0.307  0.348   0.121  0.320   164.031 -0.121  -0.179  -0.080          0.494
+SmolVLM2-2.2B      conf         512    below       12 0.502     0.500    0.505       0.431  0.198   0.038  1.207   618.064 -0.617 -10.184  -0.475          0.758
+SmolVLM2-2.2B      conf         512    above       12 0.731     0.604    0.812       0.334  0.426   0.072  0.440   225.173 -0.193  -0.431  -0.118          0.758
+SmolVLM2-2.2B    scenes         512     left       12 0.600     0.528    0.646       0.365  0.500   0.000  0.607   310.625 -5.045  -6.601  -0.372          0.625
+SmolVLM2-2.2B    scenes         512    right       12 0.750     0.556    0.896       0.312  0.376   0.076  0.349   178.667 -0.177  -0.238  -0.128          0.625
+SmolVLM2-2.2B    scenes         512    below       12 0.525     0.528    0.542       0.434  0.494   0.000  1.318   674.745 -1.607 -12.408  -0.491          0.758
+SmolVLM2-2.2B    scenes         512    above       12 0.692     0.639    0.708       0.362  0.500   0.103  0.346   177.048 -2.844  -8.561  -0.029          0.758 
+
+        model                                        test  estimate     lo     hi
+Qwen2.5-VL-3B          H1 acc_near - acc_far (horizontal)    -0.128 -0.149 -0.104
+Qwen2.5-VL-3B            H1 acc_near - acc_far (vertical)    -0.015 -0.046  0.023
+Qwen2.5-VL-3B               H2 P(yes|false) below - above     0.336  0.235  0.446
+Qwen2.5-VL-3B below acc: target left - right of reference    -0.142 -0.242 -0.050
+Qwen2.5-VL-7B          H1 acc_near - acc_far (horizontal)    -0.097 -0.129 -0.062
+Qwen2.5-VL-7B            H1 acc_near - acc_far (vertical)    -0.104 -0.139 -0.073
+Qwen2.5-VL-7B               H2 P(yes|false) below - above     0.002  0.001  0.004
+Qwen2.5-VL-7B below acc: target left - right of reference     0.004 -0.017  0.021
+SmolVLM2-2.2B          H1 acc_near - acc_far (horizontal)    -0.230 -0.296 -0.167
+SmolVLM2-2.2B            H1 acc_near - acc_far (vertical)    -0.107 -0.145 -0.067
+SmolVLM2-2.2B               H2 P(yes|false) below - above     0.258  0.176  0.351
+SmolVLM2-2.2B below acc: target left - right of reference    -0.004 -0.013  0.000 
+
+relation       comparison  estimate      lo     hi    w_a    w_b
+    left width 1024 - 512   -0.0030 -0.0252 0.0163 0.0919 0.0949
+    left  width 256 - 512    0.0678 -0.0002 0.0884 0.1627 0.0949
+   right width 1024 - 512    0.0092 -0.0114 0.0395 0.1722 0.1629
+   right  width 256 - 512    0.1075 -0.0201 0.1407 0.2704 0.1629 
+
+model                     Qwen2.5-VL-3B  Qwen2.5-VL-7B  SmolVLM2-2.2B
+recog_sensitivity                 1.000          1.000          0.990
+recog_specificity                 0.990          1.000          1.000
+recog_balanced_acc                0.995          1.000          0.995
+recog_n_pos                      96.000         96.000         96.000
+recog_n_neg                     104.000        104.000        104.000
+recog_absent_yes_rate             0.000          0.000          0.000
+recog_colorswap_yes_rate          0.000          0.000          0.000
+recog_shapeswap_yes_rate          0.036          0.000          0.000
+blind_right_yes                   0.000          0.333          0.000
+blind_above_yes                   0.250          0.000          0.000
+blind_left_yes                    1.000          0.000          0.000
+blind_below_yes                   0.000          0.000          0.000
+uniform_right_yes                 0.000          0.500          0.000
+uniform_above_yes                 0.000          0.167          0.000
+uniform_left_yes                  1.000          0.000          0.000
+uniform_below_yes                 0.000          0.000          0.000
+image_acc                         0.894          0.913          0.635
+image_acc_near                    0.766          0.745          0.526
+image_acc_below                   0.812          0.951          0.507
+image_contradiction               0.135          0.146          0.674
+para_acc                          0.922          0.924          0.606
+para_acc_near                     0.766          0.776          0.557
+para_acc_below                    0.944          0.951          0.590
+para_contradiction                0.080          0.090          0.642
+geom_acc                          0.767          0.825          0.623
+geom_acc_near                     0.620          0.646          0.521
+geom_acc_below                    0.681          0.951          0.507
+geom_contradiction                0.451          0.351          0.642
+mass_yes_no_min                   0.969          0.975          0.891
+mass_yes_no_median                1.000          1.000          1.000 
+
+model            Human  Qwen2.5-VL-3B  SmolVLM2-2.2B
+scene_set sep                                       
+fine_512  0.005  0.670          0.625            NaN
+          0.010  0.830          0.500            NaN
+          0.015  0.898          0.625            NaN
+          0.020  0.886          0.500            NaN
+          0.025  0.898          0.625            NaN
+          0.030  0.886          0.750            NaN
+          0.035  0.909          0.625            NaN
+          0.040  0.898          0.750            NaN
+          0.045  0.898          0.875            NaN
+          0.050  0.886          1.000            NaN
+          0.055  0.909          1.000            NaN
+          0.060  0.909          1.000            NaN
+          0.065  0.920          1.000            NaN
+          0.070  0.898          1.000            NaN
+          0.075  0.977          1.000            NaN
+          0.080  0.943          1.000            NaN
+          0.085  0.966          1.000            NaN
+          0.090  0.966          1.000            NaN
+          0.095  0.955          1.000            NaN
+          0.100  0.966          1.000            NaN
+scenes    0.035  0.909          0.688          0.562
+          0.070  0.915          0.938          0.562
+          0.105  0.994          1.000          0.750
+          0.140  0.989          1.000          0.562
+          0.175  0.966          1.000          0.812
+          0.210  0.989          1.000          0.562
+          0.245  0.989          1.000          0.750
+          0.280  0.977          0.938          0.688
+          0.315  0.983          1.000          0.875
+          0.350  0.989          1.000          0.750 
+
+Wrote tables and figures to analysis_v3/
