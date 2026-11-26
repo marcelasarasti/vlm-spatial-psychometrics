@@ -1,92 +1,73 @@
-# Spatial Reliability of Open-Weight VLMs: A Psychometric Pilot
+# Where Do Vision-Language Models Lose Track of Left and Right?
 
-Code for a controlled pilot study that measures how the spatial answers of
-open-weight vision-language models (VLMs) change as the real position of an
-object changes. Prepared for a short paper at IEEE LatinIoT 2027 and as a
-first step of a master's thesis at Universidad Tecnológica de Pereira.
+Code, data and paper for *"Where Do Vision-Language Models Lose Track of Left
+and Right? A Psychometric Diagnostic of Spatial Answers for Robot Perception"*
+(M. Sarasti, K. Ortega, D. Zapata, G. Holguín, M. Holguín — Universidad
+Tecnológica de Pereira), submitted to IEEE LatinIoT 2027.
 
-## Idea
+One of two synthetic objects is moved across the decision boundary of a
+spatial relation (left/right, above/below) in controlled steps. The answers of
+the VLMs are fitted with a psychometric function (crossing point, transition
+width, floor, lapse) and compared with 13 human observers on the same
+trials. A decision rule asks each relation together with its complement and
+abstains on contradiction.
 
-1. **Generate** two-object scenes whose geometry is known exactly. One object
-   (the *target*) moves in small steps to the left/right or above/below a fixed
-   *reference* object.
-2. **Ask** each VLM binary questions ("Is the red circle to the right of the
-   blue square?") and read the probability of "yes" directly from the logits.
-3. **Fit** a transition (psychometric) curve to those probabilities and report
-   the decision boundary, the sensitivity and the bias of each relation.
-4. **Control** for shortcuts: mirror pairs (+d / −d), complementary questions
-   (right vs. left), questions without the image, and an object-recognition check.
+Models: Qwen2.5-VL-3B-Instruct, Qwen2.5-VL-7B-Instruct (4-bit NF4) and
+SmolVLM2-2.2B-Instruct, zero-shot on an NVIDIA T4 (Transformers 5.22.1,
+PyTorch 2.14.1, bitsandbytes 0.50.2).
 
 ## Repository layout
 
 ```
-src/generate_scenes.py   synthetic scenes + scenes.csv with exact coordinates
-src/run_vlm.py           queries a Hugging Face VLM (or a mock model) and saves answers
-src/analyze.py           metrics, LaTeX table and transition-curve figures
-src/risk.py              robot-level risk: P(wrong relation) vs separation, minimum safe separation
-src/build_human_study.py self-contained HTML test for human observers (same scenes and questions)
-notebooks/pilot_colab.ipynb   end-to-end run on Google Colab (GPU)
-paper/                   IEEE LaTeX source of the short paper
+src/generate_scenes.py    synthetic scenes + scenes.csv with exact geometry
+src/run_vlm.py            queries a VLM, records the greedy answer and p_yes
+src/count_tokens.py       number of visual tokens per input size
+src/build_human_study.py  web version of the task for human observers
+src/report.py             psychometric fits, hypotheses H1-H3, controls, Fig. 2
+src/revision.py           human-model binary comparison, temperature, 4-bit
+                          control, decision experiment, Fig. 3
+src/method_figure.py      flowchart (Fig. 1)
+notebooks/pilot_colab.ipynb   end-to-end run on Google Colab
+data/scenes, data/conf    pilot and held-out scene sets (images + scenes.csv)
+results/*.csv             raw model outputs
+results/human/*.csv       anonymized human responses (16 sessions, 13 included)
+analysis/                 tables and figures used in the paper
+paper/                    IEEE LaTeX source and PDF
 ```
 
-## Quick start
+## Reproducing the analysis
 
 ```bash
 pip install -r requirements.txt
-
-# 1. scenes: 12 visual variants x 2 axes x 21 displacements = 504 images
-python src/generate_scenes.py --out data/scenes --variants 12
-
-# 2. pipeline test without GPU (fake model)
-python src/run_vlm.py --scenes data/scenes --mock --out results/mock.csv
-
-# 3. real models (GPU)
-python src/run_vlm.py --scenes data/scenes --model Qwen/Qwen2.5-VL-3B-Instruct --out results/qwen25vl3b.csv
-python src/run_vlm.py --scenes data/scenes --model HuggingFaceTB/SmolVLM2-2.2B-Instruct --out results/smolvlm2.csv
-
-# 4. analysis
-python src/analyze.py --results "results/qwen*.csv" "results/smol*.csv" --out analysis
-```
-
-### Additional experiments
-
-```bash
-# fine sweep near the boundary at three image sizes (is the blind zone fixed in pixels?)
+# fine sets at three resolutions (not stored; regenerated deterministically)
 for s in 256 512 1024; do
   python src/generate_scenes.py --out data/fine_$s --axes horizontal --variants 8 --dmax 0.1 --steps 41 --size $s
 done
-# larger model in 4-bit on a 16 GB GPU
-python src/run_vlm.py --scenes data/scenes --model Qwen/Qwen2.5-VL-7B-Instruct --quant4 --out results/qwen25vl7b.csv
-# robot-level risk and minimum safe separation
-python src/risk.py --results "results/*.csv" --out analysis --workspace-cm 60
-# human observers: open the HTML, each participant downloads human_<ID>.csv into results/
-python src/build_human_study.py --sets data/scenes data/fine_512 --variants 4 --out human_study.html
+# held-out set
+python src/generate_scenes.py --out data/conf --variants 12 --skip 12 --cross-perp
+
+# model runs (GPU), e.g.
+python src/run_vlm.py --scenes data/conf --model Qwen/Qwen2.5-VL-3B-Instruct --controls \
+    --paraphrase-levels 0.035 0.105 0.35 --out results/conf_qwen25vl3b.csv
+
+# analysis (2000 cluster-bootstrap resamples)
+python src/report.py --results results --out analysis --n-boot 2000
+python src/revision.py --results results --scenes data/conf --out analysis
 ```
 
-`run_vlm.py` appends to its output file and skips scenes already processed, so
-it can be resumed after a Colab disconnection.
+## Human data
+
+Participants completed the task anonymously after giving consent. Each file
+`results/human/respuestas_<ID>.csv` holds one session (332 trials) with a
+random session ID, the display size and the answers; no personal data were
+collected. Exclusion rules fixed before analysis: accuracy below 90% on easy
+trials (|d| ≥ 0.21) or images displayed below 512 px. Sessions `pwfnufne` and
+`2lckd1xc` (easy-trial accuracy) and `uhblvjfb` (phone, 320 px) are excluded;
+`src/report.py` applies these rules automatically (`analysis/human_quality.csv`).
 
 ## Displacement convention
 
-Normalized by the image size, with the image origin at the top-left corner:
-
-- horizontal: `d = (x_target - x_reference) / W`, so `d > 0` means *right of*;
-- vertical: `d = (y_reference - y_target) / H`, so `d > 0` means *above*.
-
-Scenes with `d = 0` are marked `ambiguous` and excluded from accuracy. Scenes
-where the two objects overlap are flagged in `scenes.csv` (`overlap`).
-
-## Metrics (src/analyze.py)
-
-| Metric | Meaning |
-| --- | --- |
-| `accuracy`, `acc_near`, `acc_far` | Greedy-answer accuracy, overall and for small (|d| ≤ 0.105) and large (|d| > 0.21) displacements |
-| `boundary_b` (+ 95% CI) | Displacement where P(yes) = 0.5; ideal value 0 (decision boundary, not a discrimination threshold) |
-| `slope_k`, `width_10_90` | Sensitivity of the transition; width = displacement range between 10% and 90% "yes" |
-| `mirror_both_correct` | Fraction of (+d, −d) pairs answered correctly in both cases |
-| `contradiction_rate` | Fraction of scenes where "right?" and "left?" get the same answer |
-| `monotonicity_viol` | Fraction of steps where the answer goes back from yes to no as the relation becomes more true |
-| `blind_yes_rate` | "Yes" rate when the same question is asked without the image |
-| `recognition_rate` | Whether the model recognizes both objects at all |
-
-Confidence intervals use a bootstrap over visual variants.
+Normalized by the image size, with the origin at the top-left corner:
+horizontal `d = (x_target - x_reference) / W` (`d > 0`: *right of*);
+vertical `d = (y_reference - y_target) / H` (`d > 0`: *above*).
+Scenes with `d = 0` are marked `ambiguous` and excluded from accuracy.

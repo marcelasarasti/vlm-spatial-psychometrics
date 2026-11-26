@@ -41,6 +41,24 @@ FRAME = "From the viewer's point of view, "
 
 YES_WORDS = ["yes", "Yes", "YES", " yes", " Yes"]
 NO_WORDS = ["no", "No", "NO", " no", " No"]
+# Spanish: same wording as the human study (src/build_human_study.py), answers "sí" / "no"
+YES_WORDS_ES = ["sí", "Sí", "SÍ", " sí", " Sí", "si", "Si"]
+NO_WORDS_ES = NO_WORDS
+COLOR_ES = {"red": "rojo", "blue": "azul", "green": "verde", "orange": "naranja", "purple": "morado", "yellow": "amarillo"}
+SHAPE_ES = {"circle": "círculo", "square": "cuadrado", "triangle": "triángulo"}
+ES = {("horizontal", "positive"): "a la derecha del", ("horizontal", "negative"): "a la izquierda del",
+      ("vertical", "positive"): "arriba del", ("vertical", "negative"): "abajo del"}
+
+
+def es_name(obj):
+    color, shape = obj.split()
+    return f"{SHAPE_ES[shape]} {COLOR_ES[color]}"
+
+
+def spanish_questions(row):
+    t, r = es_name(row["target"]), es_name(row["reference"])
+    return {q: f"Desde el punto de vista del observador, ¿el {t} está {ES[(row['axis'], q)]} {r}? Responde con sí o no."
+            for q in ("positive", "negative")}
 
 
 COLORS = ["red", "blue", "green", "orange", "purple", "yellow"]
@@ -117,7 +135,7 @@ def ground_truth(row, qtype):
 class HFModel:
     """Thin wrapper around a Hugging Face image-text-to-text model."""
 
-    def __init__(self, name, dtype="bfloat16", device=None, quant4=False):
+    def __init__(self, name, dtype="bfloat16", device=None, quant4=False, lang="en"):
         import torch
         from transformers import AutoModelForImageTextToText, AutoProcessor
 
@@ -139,8 +157,12 @@ class HFModel:
         self.image_token_id = getattr(cfg, "image_token_id", None) or getattr(cfg, "image_token_index", None)
         tok = self.processor.tokenizer
         self.tokenizer = tok
-        self.yes_ids = sorted({tok.encode(w, add_special_tokens=False)[0] for w in YES_WORDS})
-        self.no_ids = sorted({tok.encode(w, add_special_tokens=False)[0] for w in NO_WORDS})
+        yes_words, no_words = (YES_WORDS_ES, NO_WORDS_ES) if lang == "es" else (YES_WORDS, NO_WORDS)
+        self.yes_ids = sorted({tok.encode(w, add_special_tokens=False)[0] for w in yes_words})
+        self.no_ids = sorted({tok.encode(w, add_special_tokens=False)[0] for w in no_words})
+        clash = set(self.yes_ids) & set(self.no_ids)
+        assert not clash, f"yes/no first tokens overlap: {clash}"
+        print("yes tokens:", [tok.decode([i]) for i in self.yes_ids], "| no tokens:", [tok.decode([i]) for i in self.no_ids])
 
     def score(self, question, image_path=None):
         content = []
@@ -205,14 +227,20 @@ def main():
     ap.add_argument("--limit", type=int, default=None, help="only the first N scenes (debugging)")
     ap.add_argument("--controls", action="store_true",
                     help="balanced recognition negatives and uniform-image control (once per variant/axis)")
+    ap.add_argument("--lang", choices=["en", "es"], default="en",
+                    help="es: Spanish questions identical to the human study (spatial questions only)")
+    ap.add_argument("--max-variant", type=int, default=None,
+                    help="only variants with index < N (e.g. 4 = the variants shown to human observers)")
     ap.add_argument("--paraphrase-levels", type=float, nargs="*", default=[],
                     help="|d| values at which the paraphrase and geometric wordings are also asked")
     args = ap.parse_args()
 
     scenes = pd.read_csv(os.path.join(args.scenes, "scenes.csv"))
+    if args.max_variant is not None:
+        scenes = scenes[scenes.variant < args.max_variant]
     if args.limit:
         scenes = scenes.head(args.limit)
-    model = MockModel() if args.mock else HFModel(args.model, dtype=args.dtype, quant4=args.quant4)
+    model = MockModel() if args.mock else HFModel(args.model, dtype=args.dtype, quant4=args.quant4, lang=args.lang)
     model_name = args.label or ("mock" if args.mock else args.model)
 
     os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
@@ -248,10 +276,10 @@ def main():
 
     for i, row in enumerate(scenes.to_dict("records")):
         img = os.path.join(args.scenes, row["path"])
-        questions = spatial_questions(row)
+        questions = spanish_questions(row) if args.lang == "es" else spatial_questions(row)
         for qtype, q in questions.items():
             run(row, "image", qtype, q, img)
-        if row["ambiguous"]:  # once per variant/axis (scene at d = 0)
+        if row["ambiguous"] and args.lang == "en":  # once per variant/axis (scene at d = 0)
             # blind control: the text does not depend on d, so one query per variant is enough
             for qtype, q in questions.items():
                 run(row, "blind", qtype, q, None)

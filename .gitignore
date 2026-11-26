@@ -1,7 +1,10 @@
-data/
-results/
-analysis/
 __pycache__/
 *.pyc
 .ipynb_checkpoints/
 human_study.html
+data/fine_*/
+paper/*.aux
+paper/*.log
+paper/*.bbl
+paper/*.blg
+paper/*.out

@@ -1,192 +1,267 @@
 \documentclass[conference]{IEEEtran}
 \IEEEoverridecommandlockouts
-
 \usepackage{cite}
-\usepackage{amsmath,amssymb}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
 \usepackage{graphicx}
-\usepackage{booktabs}
+\usepackage{textcomp}
 \usepackage{xcolor}
+\usepackage{booktabs}
 \usepackage[hidelinks]{hyperref}
-
-% Marks text that still needs data or a decision. Remove before submission.
-\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
-
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
 \begin{document}
+\bstctlcite{IEEEexample:BSTcontrol}
 
-\title{Where Do Vision-Language Models Lose Track of Left and Right? A Psychometric Analysis of Spatial Reliability with a Human Reference}
+\title{Where Do Vision-Language Models Lose Track of Left and Right? A Psychometric Diagnostic of Spatial Answers for Robot Perception}
 
-% Check the anonymity policy of LatinIoT 2027 before submission.
 \author{\IEEEauthorblockN{Marcela Sarasti}
-\IEEEauthorblockA{Universidad Tecnol\'ogica de Pereira\\
-Pereira, Colombia\\
+\IEEEauthorblockA{\textit{Universidad Tecnol\'ogica de Pereira}\\
+Pereira, Colombia \\
 m.sarasti@utp.edu.co}
 \and
-\IEEEauthorblockN{\todo{Advisor name}}
-\IEEEauthorblockA{Universidad Tecnol\'ogica de Pereira\\
-Pereira, Colombia}}
+\IEEEauthorblockN{Kevin Ortega}
+\IEEEauthorblockA{\textit{Universidad Tecnol\'ogica de Pereira}\\
+Pereira, Colombia\\
+kevin.ortega@utp.edu.co}
+\and
+\IEEEauthorblockN{Daniel Zapata}
+\IEEEauthorblockA{\textit{Universidad Tecnol\'ogica de Pereira}\\
+Pereira, Colombia\\
+daniel.zapata1@utp.edu.co}
+\and
+\IEEEauthorblockN{Germ\'an Holgu\'in}
+\IEEEauthorblockA{\textit{Universidad Tecnol\'ogica de Pereira}\\
+Pereira, Colombia\\
+gahol@utp.edu.co}
+\and
+\IEEEauthorblockN{Mauricio Holgu\'in}
+\IEEEauthorblockA{\textit{Universidad Tecnol\'ogica de Pereira}\\
+Pereira, Colombia\\
+mau.hol@utp.edu.co}
+}
 
 \maketitle
 
 \begin{abstract}
-Vision-language models (VLMs) are being adopted as semantic perception components of robotic and cyber-physical systems, where they describe object locations with words such as \emph{left of} or \emph{below}. Benchmarks report whether such answers are correct, but not how they change as the geometry changes. We displace one of two synthetic objects in controlled steps, read the model's probability of answering ``yes'' from its logits, and fit a four-parameter psychometric function that separates the crossing point, the width of the transition, and residual ``yes'' rates. On a held-out set with paired controls, Qwen2.5-VL-3B places its crossing point at the true boundary, but its horizontal transition is 49--95 pixels wide, against a median of 5 pixels for 11 human observers answering the same trials; every participant was sharper than every model variant. Doubling the input resolution from 512 to 1024 pixels (4.2 times more visual tokens) leaves this width unchanged. For Qwen2.5-VL-3B, the question ``below'' keeps a 0.40 probability of ``yes'' when it is clearly false, an asymmetry tied to its wording. SmolVLM2-2.2B recognizes the objects (balanced accuracy 0.995) yet contradicts itself on 49--76\% of complementary questions. The larger Qwen2.5-VL-7B removes the ``below'' floor (0.01) but not the coarse transition (49--91 pixels), so neither resolution nor model size closes the gap to human observers. The protocol is intended as a pre-integration check for VLM-based perception.
+Vision-language models (VLMs) are being adopted as perception components of robotic and cyber-physical systems, where they state relations such as \emph{left of} or \emph{below}. Benchmarks report whether such answers are correct, not how they change with the geometry. We move one of two synthetic objects across the decision boundary in controlled steps and fit psychometric functions that separate the crossing point, the transition width and residual response rates, using held-out scenes, paired controls and 13 human observers. With binary answers on the same trials, observers were correct on about 91\% of trials at separations of 5 to 18 pixels, where Qwen2.5-VL-3B scored 56 to 67\%. Neither doubling the input resolution nor the 7B model narrowed the transition consistently, although the 7B model removed a residual ``yes'' rate of 0.40 for false ``below'' questions. SmolVLM2-2.2B recognized the objects yet contradicted itself on 49 to 76\% of complementary questions. Asking each relation with its complement and abstaining on contradiction reduced wrong accepted decisions from 65 to 11 per 1000 for Qwen2.5-VL-3B and from 30 to 4 for the 7B model, at 89\% and 95\% coverage.
 \end{abstract}
 
 \begin{IEEEkeywords}
-vision-language models, spatial grounding, psychometric function, human baseline, robot perception, cyber-physical systems
+vision-language models, spatial grounding, psychometric function, human baseline, selective prediction, robot perception, cyber-physical systems
 \end{IEEEkeywords}
 
 \section{Introduction}
 
-Vision-language-action models such as RT-2 and OpenVLA build robot policies on pretrained VLMs~\cite{brohan2023rt2,kim2024openvla}, and robotics datasets now teach VLMs the spatial relations that manipulation requires~\cite{song2025robospatial}. In these pipelines a camera image is turned into statements such as ``the cup is left of the plate,'' on which downstream modules act. Spatial benchmarks show that VLMs still struggle with basic relations~\cite{kamath2023whatsup,liu2023vsr,kong2025lrrbench}, and accuracy can stay high even when visual evidence is removed~\cite{lan2026seeing}. These evaluations, however, score each image as right or wrong. They do not tell \emph{where} an answer changes as an object moves, how gradual that change is, or whether the model keeps answering ``yes'' when the relation is plainly false. Two models with equal accuracy can behave very differently near the boundary, which is where a robot is most likely to act on a wrong premise.
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/method.pdf}
+\caption{Flowchart of the methodology. (a) Diagnostic protocol. (b) Consistency-based decision rule.}
+\label{fig:method}
+\end{figure*}
 
-For a cyber-physical system this distinction matters. A perception component that is reliable only when objects are far apart, or that keeps a residual ``yes'' for one relation, imposes constraints on workspace layout, on how instructions are phrased and on when its output must be verified by another sensor. Such constraints cannot be derived from a single accuracy figure, and they cannot be judged without a reference for what good perception looks like on the same images.
+Vision-language-action models such as RT-2 and OpenVLA build robot policies on pretrained VLMs~\cite{brohan2023rt2,kim2024openvla}, and robotics datasets now teach VLMs the spatial relations that manipulation requires~\cite{song2025robospatial}. In these pipelines a camera image is turned into statements such as ``the cup is left of the plate,'' on which downstream modules act. Spatial benchmarks show that VLMs still struggle with basic relations~\cite{kamath2023whatsup,liu2023vsr,kong2025lrrbench}, that object recognition can coexist with poor elementary spatial perception~\cite{tangtartharakul2026deficits}, and that accuracy can stay high when visual evidence is removed~\cite{lan2026seeing}. These evaluations score each image as right or wrong; they do not tell \emph{where} an answer changes as an object moves, how gradual the change is, or whether the model keeps answering ``yes'' when the relation is plainly false.
 
-We borrow the psychometric function from psychophysics~\cite{wichmann2001psychometric}, which has long been used to compare human and machine vision~\cite{geirhos2018generalisation}, and apply it to the spatial answers of VLMs. Our contributions are:
+For a cyber-physical system this distinction matters. A perception component that is reliable only when objects are well separated, or that keeps a residual ``yes'' for one relation, imposes constraints on workspace layout, on how instructions are phrased, and on when its output must be verified by another sensor.
+
+We adapt the psychometric function~\cite{wichmann2001psychometric}, long used to compare human and machine vision~\cite{geirhos2018generalisation}, to the spatial answers of VLMs. Our contributions are:
 \begin{enumerate}
-  \item a reproducible protocol of graded displacements with exact geometry, evaluated on a held-out set with paired controls for object recognition, language priors, wording and object layout;
-  \item a decomposition of spatial reliability into crossing point, transition width, floor and lapse, compared with human observers on identical trials;
-  \item a paired resolution experiment that tests whether the low-reliability zone is a pixel-level limit, and a comparison across model families and sizes (2.2B, 3B, 7B).
+  \item a protocol of graded displacements with exact geometry, evaluated on held-out scenes with paired controls;
+  \item a decomposition of spatial answers into crossing point, transition width, floor and lapse, and a comparison with human observers on identical trials using the same binary measure;
+  \item resolution and model-size experiments that test two explanations of the transition width;
+  \item an accept/abstain rule for a perception component, evaluated at the decision level.
 \end{enumerate}
-Code, scenes, model outputs and anonymized human responses will be released to allow the measurements to be repeated on other models. Repository: \url{https://github.com/marcelasarasti/vlm-spatial-psychometrics}.
+Code, scenes, model outputs and anonymized human responses are available at \url{https://github.com/marcelasarasti/vlm-spatial-psychometrics}.
 
 \section{Related Work}
 
-\textbf{Spatial benchmarks.} What'sUp~\cite{kamath2023whatsup} photographs household objects in four fixed arrangements and finds near-chance performance on basic prepositions; VSR~\cite{liu2023vsr} labels dozens of relations in natural images as true or false captions; LRR-Bench~\cite{kong2025lrrbench} is a synthetic benchmark of position, depth, rotation and motion scored as categorical tasks. Training on large synthetic spatial datasets improves such scores~\cite{chen2024spatialvlm,song2025robospatial}. These benchmarks sample each relation at a few, mostly unambiguous configurations and report accuracy, which leaves the behaviour near the boundary unmeasured.
+\textbf{Spatial benchmarks.} What'sUp~\cite{kamath2023whatsup} photographs objects in four fixed arrangements and finds near-chance performance on basic prepositions; VSR~\cite{liu2023vsr} labels dozens of relations in natural images; LRR-Bench~\cite{kong2025lrrbench} evaluates synthetic position, depth and motion as categorical tasks. Synthetic spatial training improves such scores~\cite{chen2024spatialvlm,song2025robospatial}. These benchmarks sample each relation at a few mostly unambiguous configurations and report accuracy.
 
-\textbf{Controls for shortcuts.} MMVP~\cite{tong2024eyes} and NaturalBench~\cite{li2024naturalbench} use pairs of images that differ in the queried property, so that answers ignoring the image are penalized, and Lan et al.~\cite{lan2026seeing} show that accuracy on popular benchmarks barely changes when most visual tokens are removed. We adopt the same concern through mirror pairs, complementary questions, image-free and uniform-image conditions, and an object-recognition check with negatives.
+\textbf{Controls and cognitive testing.} MMVP~\cite{tong2024eyes} and NaturalBench~\cite{li2024naturalbench} pair images to penalize answers that ignore the image, and Lan et al.~\cite{lan2026seeing} show that benchmark accuracy barely changes when most visual tokens are removed. Tangtartharakul and Storrs~\cite{tangtartharakul2026deficits} apply 51 neuropsychological tests and find that VLMs recognize objects well but show deficits in elementary visual abilities, including position; G\'oral et al.~\cite{goral2025beyond} use simple controlled scenes to separate recognition, spatial reasoning and perspective taking; Xu et al.~\cite{xu2025psychometrics} apply psychometric \emph{test batteries} to VLM spatial abilities. We instead quantify \emph{where} and \emph{how gradually} directional answers change.
 
-\textbf{Psychometrics and machine vision.} Psychophysical methods have been used to compare humans and deep networks under controlled degradations~\cite{geirhos2018generalisation}. Xu et al.~\cite{xu2025psychometrics} apply psychometric \emph{tests} (standardized ability batteries such as mental rotation) to VLMs. Closest to our work, COMFORT~\cite{zhang2025comfort} rotates an object continuously around a reference, reads yes/no probabilities and measures consistency across frames of reference. We address a complementary question: for a fixed, viewer-centred frame, we move the object linearly across the decision boundary, keep the floor and lapse of the response curve as separate quantities, anchor them to human observers on the same trials, and test whether the transition width depends on input resolution.
+\textbf{Continuous geometry.} COMFORT~\cite{zhang2025comfort} rotates an object around a reference, reads yes/no probabilities and measures consistency across frames of reference and languages. We address a complementary question for a fixed viewer-centred frame: we move the object linearly across the boundary, report floor and lapse separately, compare with human observers on the same trials, test resolution and model size, and evaluate a decision rule.
 
-\section{Method}
+\section{Methodology}
 
-\subsection{Stimuli}
+Fig.~\ref{fig:method} summarizes the methodology, which has two parts. The diagnostic protocol (Fig.~\ref{fig:method}a) generates synthetic scenes in which the displacement between two objects is known exactly (Sec.~\ref{sec:stimuli}); asks the VLM whether a relation holds and records its answer and its preference for ``yes'' (Sec.~\ref{sec:query}); fits a psychometric function to these responses as a function of the displacement (Sec.~\ref{sec:psy}); and compares the fitted parameters with those of human observers who answered the same trials (Sec.~\ref{sec:stats}). The decision rule (Fig.~\ref{fig:method}b) turns the same measurements into an accept/abstain policy for a perception component (Sec.~\ref{sec:rule}). Both parts rely on asking each relation together with its \emph{complement} (``right of'' with ``left of'', ``above'' with ``below''). Except at zero displacement, exactly one of the two is true, so a \emph{contradiction}, i.e., the same answer to a question and its complement, reveals that at least one answer is wrong without knowing the ground truth, a form of consistency testing used for language models~\cite{elazar2021consistency}.
 
-Each image contains a fixed \emph{reference} and a movable \emph{target} (Fig.~\ref{fig:scenes}). The target moves along one axis by a normalized displacement
+\subsection{Controlled stimuli}\label{sec:stimuli}
+
+Each image of width $W$ and height $H$ contains a fixed \emph{reference} at $(x_r,y_r)$ and a movable \emph{target} at $(x_t,y_t)$, in pixel coordinates with $y$ growing downwards. The target moves along one axis, and its signed displacement is
 \begin{equation}
-d_x = (x_t - x_r)/W, \qquad d_y = (y_r - y_t)/H,
+d_x = \frac{x_t - x_r}{W}, \qquad d_y = \frac{y_r - y_t}{H},
+\label{eq:disp}
 \end{equation}
-so that $d>0$ means \emph{right of} or \emph{above}; centres are bounding-box centres, and a perpendicular offset of $0.15$ keeps both objects visible. Visual variants combine six colours, three shapes, two backgrounds, three sizes and a small jitter of the reference. Three sets were generated: a \emph{pilot} set (12 variants, 2 axes, 21 steps in $[-0.35,0.35]$, 504 images at 512\,px); a \emph{fine} horizontal set ($|d|\le0.1$, step $0.005$, 8 variants) rendered with identical normalized geometry at 256, 512 and 1024\,px; and a \emph{held-out} set built after the pilot with 12 new object combinations, each rendered with the target on both sides of the perpendicular offset (1008 images). A colour-based check confirmed that rendered centres match the metadata within 1\,px.
+so that, by \eqref{eq:disp}, $d>0$ means \emph{right of} or \emph{above} and $|d|$ is the separation as a fraction of the image size. Ground truth compares bounding-box centres, a simplification of the reference points used in models of human spatial terms~\cite{regier2001grounding}; we therefore measure a two-dimensional geometric relation between object centres, not spatial reasoning in general. A perpendicular offset keeps both objects visible, and variants of colour, shape, size and background vary the objects' appearance while keeping $d$ fixed.
 
-\begin{figure}[t]
-\centering
-\includegraphics[width=\columnwidth]{figures/scenes.pdf}
-\caption{Example scenes. The target moves in graded steps relative to a fixed reference.}
-\label{fig:scenes}
-\end{figure}
+\subsection{Querying the model}\label{sec:query}
 
-\subsection{Models, questions and controls}
+Each scene is presented independently with a yes/no question and with its complement, e.g., ``From the viewer's point of view, is the red square to the right of the yellow circle? Answer with yes or no.'' From one forward pass we record the greedy answer and
+\begin{equation}
+p_{\text{yes}} = \frac{\sum_{t\in\mathcal{Y}} P(t)}{\sum_{t\in\mathcal{Y}} P(t)+\sum_{t\in\mathcal{N}} P(t)},
+\label{eq:pyes}
+\end{equation}
+where $P(t)$ is the probability of the first output token $t$ and $\mathcal{Y}$, $\mathcal{N}$ are the token variants of ``yes'' and ``no'' (e.g., ``Yes'', ``yes''). Reading yes/no probabilities follows~\cite{zhang2025comfort}. We treat \eqref{eq:pyes} as an internal preference score rather than a calibrated probability, because its spread depends on the scale of the logits~\cite{guo2017calibration}; for that reason every comparison with humans uses binary answers.
 
-We evaluate Qwen2.5-VL-3B-Instruct~\cite{bai2025qwen25vl}, which keeps the native resolution (81, 324 and 1369 visual tokens at 256, 512 and 1024\,px); Qwen2.5-VL-7B-Instruct from the same family, loaded in 4-bit NF4 precision to fit the GPU (held-out set only); and SmolVLM2-2.2B-Instruct~\cite{marafioti2025smolvlm}; all zero-shot on an NVIDIA T4. Each scene is queried independently with a question and its complement, e.g., ``From the viewer's point of view, is the red square to the right of the yellow circle? Answer with yes or no.'' From one forward pass we record the greedy answer and $p_{\text{yes}}$, the normalized probability of the first-token variants of ``yes'' versus ``no'' (their summed mass was $\ge0.97$ for both Qwen models and $\ge0.89$ for SmolVLM2). On the held-out set we add: a balanced recognition check with present objects and absent or attribute-swapped ones; the spatial question without image and with a uniform image of the same size; and, at $|d|\in\{0.035,0.105,0.35\}$, a natural paraphrase (``higher up,'' ``lower down'') and a wording that defines the relation through the object centres. We used Transformers 5.22.1, PyTorch 2.14.1 (CUDA 13.0) and bitsandbytes 0.50.2, with the model weights available on the Hugging Face Hub in November 2026.
+\subsection{Psychometric model}\label{sec:psy}
+
+For each model, scene set and relation, the responses to the complementary question are mirrored ($d\rightarrow-d$) and pooled, and we fit the four-parameter psychometric function~\cite{wichmann2001psychometric,kingdom2016psychophysics}
+\begin{equation}
+P(\text{yes}\mid d) = \gamma + \frac{1-\gamma-\lambda}{1+e^{-k(d-b)}},
+\label{eq:psy}
+\end{equation}
+where $b$ and $k$ set the location and slope of the transition, $\gamma$ is the \emph{floor} (rate of ``yes'' when the relation is clearly false) and $\lambda$ the \emph{lapse} (rate of ``no'' when it is clearly true). Estimating $\lambda$ explicitly prevents occasional errors on easy trials from biasing the slope~\cite{wichmann2001psychometric,prins2012lapse}. From \eqref{eq:psy} we report the crossing point, where $P(\text{yes}\mid d)=0.5$,
+\begin{equation}
+d_{50} = b + \frac{1}{k}\ln\frac{0.5-\gamma}{0.5-\lambda},
+\label{eq:d50}
+\end{equation}
+which measures systematic bias (ideally $d_{50}=0$), and the transition width
+\begin{equation}
+w = \frac{2\ln 9}{k} \approx \frac{4.394}{k},
+\label{eq:width}
+\end{equation}
+the displacement over which \eqref{eq:psy} rises from 10\% to 90\% of the range between its asymptotes $\gamma$ and $1-\lambda$. Width is given in image fractions or, multiplied by the image size, in pixels.
+
+Equation \eqref{eq:psy} is fitted by least squares to the mean response at each $d$, weighted by the number of observations, a standard alternative to maximum likelihood~\cite{kingdom2016psychophysics}. We use it because the model responses \eqref{eq:pyes} are continuous scores, for which a binomial likelihood is not defined; for the binary human answers we also fit by binomial maximum likelihood as a check. Parameter bounds are $b\in[-0.5,0.5]$, $k\in[0,500]$ and $\gamma,\lambda\in[0,0.5]$; by \eqref{eq:width} the bound on $k$ gives a minimum measurable width of 0.0088, i.e., 4.5\,px at 512\,px. A fit is marked not identifiable when $\gamma$ or $\lambda$ reaches its bound, $w$ exceeds the tested range, or $d_{50}$ falls outside it.
+
+\subsection{Statistical inference}\label{sec:stats}
+
+Trials that share an object combination (models) or a participant (humans) are not independent, so confidence intervals are 95\% percentile intervals~\cite{efron1993bootstrap} from a cluster bootstrap~\cite{field2007clustered} that resamples whole base variants or participants. Humans and models are compared on exactly the same trials. The hypotheses (Sec.~\ref{sec:hyp}) are tested with paired differences computed within base variants.
+
+\subsection{Consistency-based decision rule}\label{sec:rule}
+
+We simulate a perception component that must decide whether a queried relation $q$ holds before acting. Let $a(q)$ and $a(\bar q)$ be the greedy answers to $q$ and to its complement $\bar q$. The component acts on $a(q)$ only if there is no contradiction:
+\begin{equation}
+\text{act} \iff a(q)\neq a(\bar q),
+\label{eq:rule}
+\end{equation}
+and otherwise abstains and defers to an independent geometric check (Fig.~\ref{fig:method}b). Following selective classification~\cite{chow1970reject,geifman2017selective}, over $n$ decisions of which $n_a$ are acted upon and $n_e$ of those are wrong we report
+\begin{equation}
+\begin{aligned}
+&\text{coverage}=\frac{n_a}{n},\qquad \text{selective risk}=\frac{n_e}{n_a},\\
+&\text{errors/1000}=1000\,\frac{n_e}{n}.
+\end{aligned}
+\label{eq:metrics}
+\end{equation}
+The last quantity counts wrong actions over all decisions and is the one a downstream module experiences. We also report the \emph{transition band} $d_{50}\pm w/2$ from \eqref{eq:d50} and \eqref{eq:width} to test whether the psychometric fit predicts where errors occur.
+
+\section{Experimental Setup}
+
+\subsection{Scene sets}
+
+Variants combine six colours, three shapes, two backgrounds, three sizes and a small jitter of the reference; the perpendicular offset is 0.15. Three sets were generated: a \emph{pilot} set (12 variants, 2 axes, 21 steps of 0.035 in $[-0.35,0.35]$, 504 images at 512\,px); a \emph{fine} horizontal set ($|d|\le0.1$, step 0.005, 8 variants) rendered with identical normalized geometry at 256, 512 and 1024\,px; and a \emph{held-out} set built after the pilot with 12 new object combinations, each rendered with the target on both sides of the perpendicular offset (1008 images). A colour-based check confirmed that rendered centres match the metadata within 1\,px.
+
+\subsection{Models and controls}
+
+We evaluate Qwen2.5-VL-3B-Instruct~\cite{bai2025qwen25vl}, which keeps the native resolution (81, 324 and 1369 visual tokens at 256, 512 and 1024\,px); Qwen2.5-VL-7B-Instruct, loaded in 4-bit NF4 precision~\cite{dettmers2023qlora} to fit the GPU; and SmolVLM2-2.2B-Instruct~\cite{marafioti2025smolvlm}, all zero-shot on an NVIDIA T4 with Transformers 5.22.1, PyTorch 2.14.1 and bitsandbytes 0.50.2. The summed probability of the ``yes'' and ``no'' tokens in \eqref{eq:pyes} was at least 0.96 for the Qwen models and 0.89 for SmolVLM2. On the held-out set we add a balanced recognition check (present objects vs.\ absent or attribute-swapped ones), the spatial question without image and with a uniform image, and, at $|d|\in\{0.035,0.105,0.35\}$, a paraphrase (``higher up,'' ``lower down'') and a wording that defines the relation through the object centres. Two further controls address confounds: Qwen2.5-VL-3B with the exact Spanish questions shown to humans, on the human trials; and Qwen2.5-VL-3B in the same 4-bit precision as the 7B model, on the held-out set.
 
 \subsection{Human observers}
 
-Thirteen adult volunteers completed an anonymous web version of the task after giving consent. Each answered 332 trials drawn from the pilot and fine sets (4 variants per axis and set; question type alternated within each sweep with a random start) in random order, in four blocks separated by pauses, after 4 practice trials with feedback. Each image was shown at 512\,CSS pixels after a 350\,ms fixation cross, together with the question; participants answered with the F (yes) and J (no) keys or buttons, without time limit, and the displayed size and response time were logged. No personal data were collected. Questions were translated into Spanish, the participants' language; the viewer-centred frame was stated in the instructions. Two rules fixed before analysis excluded one participant with $<90\%$ accuracy on easy trials ($|d|\ge0.21$) and one who used a phone (images shown at 320\,px), leaving 11.
+Sixteen adult volunteers completed an anonymous web version of the task~\cite{sauter2020online} after giving consent. Each answered 332 trials from the pilot and fine sets (4 variants per axis and set; question type alternated within each sweep) in random order and four blocks, after 4 practice trials with feedback. Images were displayed at 512$\times$512 CSS pixels after a 350\,ms fixation cross; answers were given with keys or buttons without time limit. Viewing distance was not controlled; displayed size was logged. Questions were in Spanish, the participants' language, and the instructions asked participants to compare the objects' centres from their own point of view. Two rules fixed before analysis excluded two participants with less than 90\% accuracy on easy trials ($|d|\ge0.21$) and one who used a phone (images displayed at 320\,px), leaving 13 participants, all of whom saw the images at 512 CSS pixels.
 
-\subsection{Analysis}
+\subsection{Hypotheses}\label{sec:hyp}
 
-For each model, set and relation, the complementary question is mirrored ($d\rightarrow-d$) and we fit
-\begin{equation}
-P(\text{yes}\mid d) = \gamma + \frac{1-\gamma-\lambda}{1+e^{-k(d-b)}}
-\label{eq:psy}
-\end{equation}
-by least squares to the mean response at each $d$, weighted by the number of observations, with $b\in[-0.5,0.5]$, $k\in[0,500]$ and $\gamma,\lambda\in[0,0.5]$. For models the response is $p_{\text{yes}}$; for humans it is the proportion of ``yes'' answers. We report the crossing point $d_{50}=b+k^{-1}\ln[(0.5-\gamma)/(0.5-\lambda)]$, which differs from the curve centre $b$ when $\gamma\neq\lambda$ and is undefined when the curve never crosses 0.5; the 10--90\% width $4.394/k$; the floor $\gamma$ and lapse $\lambda$. We distinguish the greedy error rate from the probability mass placed on the wrong answer, and count contradictions as scenes where a question and its complement get the same answer ($d=0$ excluded). Confidence intervals come from a cluster bootstrap over base variants (models) or participants (humans). Three comparisons were fixed after the pilot and tested on the held-out set: H1, lower accuracy near the boundary ($|d|\le0.105$) than far from it ($|d|>0.21$); H2, a higher ``yes'' probability for false ``below'' than for false ``above'' questions; H3, a narrower transition at 1024 than at 512\,px.
+Three hypotheses were fixed after the pilot. H1: accuracy is lower near the boundary ($|d|\le0.105$) than far from it ($|d|>0.21$). H2: $p_{\text{yes}}$ is higher for false ``below'' than for false ``above'' questions. Both are tested on the held-out set. H3: the width \eqref{eq:width} is smaller at 1024 than at 512\,px, tested on the fine set. All other comparisons are exploratory. Intervals use 2000 bootstrap resamples; compared with 300, the limits for the Qwen and human fits changed by at most 0.002 in $d_{50}$ and 0.01 in $w$.
 
 \section{Results}
 
 \begin{table}[t]
 \centering
-\caption{Held-out set (models) and pilot trials (humans, $N{=}11$). Near: $|d|\le0.105$; $d_{50}$ [95\% CI]; n.c.: no 0.5 crossing within the tested range; Width: 10--90\% in image fractions; $\gamma$: floor; Contr.: complementary questions answered identically.}
+\caption{Psychometric parameters on the held-out set (models) and the pilot set (humans)}
 \label{tab:results}
-\setlength{\tabcolsep}{2.2pt}
+\setlength{\tabcolsep}{2pt}
 \footnotesize
 \resizebox{\columnwidth}{!}{%
-\begin{tabular}{l l c c c c c c}
+\begin{tabular}{l l c c c c c c c}
 \toprule
- & Rel. & Acc. & Near & $d_{50}$ & Width & $\gamma$ & Contr. \\
+ & Rel. & Acc. & Near & $d_{50}$ [95\% CI] & $w$ & $\gamma$ & $\lambda$ & Contr. \\
 \midrule
-Qwen2.5-VL-3B & right & 0.94 & 0.81 & $-$0.001 [$-$0.007, 0.004] & 0.19 & 0.00 & 0.04 \\
-              & left  & 0.98 & 0.93 & 0.019 [0.013, 0.024] & 0.12 & 0.01 & 0.04 \\
-              & above & 1.00 & 0.99 & 0.011 [0.003, 0.020] & 0.15 & 0.07 & 0.18 \\
-              & below & 0.82 & 0.81 & $-$0.034 [$-$1.03, $-$0.004] & 0.17 & 0.40 & 0.18 \\
+Qwen2.5-VL-3B & right & 0.94 & 0.81 & $-$0.001 [$-$0.006, 0.004] & 0.19 & 0.00 & 0.00 & 0.04 \\
+              & left  & 0.98 & 0.93 & 0.019 [0.013, 0.024] & 0.12 & 0.01 & 0.00 & 0.04 \\
+              & above & 1.00 & 0.99 & 0.011 [0.001, 0.020] & 0.15 & 0.07 & 0.04 & 0.18 \\
+              & below & 0.82 & 0.81 & * & 0.17 & 0.40 & 0.06 & 0.18 \\
 \midrule
-Qwen2.5-VL-7B & right & 0.97 & 0.89 & 0.008 [$-$0.007, 0.021] & 0.18 & 0.01 & 0.05 \\
-(4-bit)       & left  & 0.98 & 0.92 & 0.029 [0.019, 0.038] & 0.16 & 0.02 & 0.05 \\
-              & above & 0.95 & 0.84 & 0.046 [0.034, 0.059] & 0.10 & 0.00 & 0.06 \\
-              & below & 0.99 & 0.95 & 0.016 [0.007, 0.024] & 0.12 & 0.01 & 0.06 \\
+Qwen2.5-VL-7B & right & 0.97 & 0.89 & 0.008 [$-$0.007, 0.022] & 0.18 & 0.01 & 0.00 & 0.05 \\
+(4-bit)       & left  & 0.98 & 0.92 & 0.029 [0.018, 0.038] & 0.16 & 0.02 & 0.00 & 0.05 \\
+              & above & 0.95 & 0.84 & 0.046 [0.036, 0.058] & 0.10 & 0.00 & 0.01 & 0.06 \\
+              & below & 0.99 & 0.95 & 0.016 [0.007, 0.025] & 0.12 & 0.01 & 0.01 & 0.06 \\
 \midrule
-SmolVLM2-2.2B & right & 0.79 & 0.62 & $-$0.121 [$-$0.18, $-$0.08] & 0.32 & 0.35 & 0.49 \\
-              & left  & 0.68 & 0.56 & n.c. & 0.45 & 0.50 & 0.49 \\
-              & above & 0.73 & 0.60 & $-$0.193 [$-$0.36, $-$0.11] & 0.44 & 0.43 & 0.76 \\
-              & below & 0.50 & 0.50 & n.c. & 1.21 & 0.20 & 0.76 \\
+SmolVLM2-2.2B & right & 0.79 & 0.62 & $-$0.121 [$-$0.18, $-$0.08] & 0.32 & 0.35 & 0.12 & 0.49 \\
+              & left  & 0.68 & 0.56 & * & * & 0.50 & 0.02 & 0.49 \\
+              & above & 0.73 & 0.60 & $-$0.193 [$-$0.41, $-$0.11] & 0.44 & 0.43 & 0.07 & 0.76 \\
+              & below & 0.50 & 0.50 & * & * & 0.20 & 0.04 & 0.76 \\
 \midrule
-Humans        & right & 0.97 & 0.94 & 0.017 [0.003, 0.032] & 0.05$^\dagger$ & 0.01 & -- \\
-              & left  & 0.96 & 0.94 & 0.020 [0.002, 0.042] & 0.05$^\dagger$ & 0.04 & -- \\
-              & above & 0.97 & 0.96 & 0.028 [$-$0.007, 0.033] & 0.02$^\dagger$ & 0.01 & -- \\
-              & below & 0.98 & 0.91 & 0.043 [0.015, 0.062] & 0.07$^\dagger$ & 0.01 & -- \\
+Humans        & right & 0.97 & 0.94 & 0.014 [0.001, 0.029] & --$^\dagger$ & 0.01 & 0.03 & -- \\
+($N{=}13$)    & left  & 0.97 & 0.95 & 0.019 [0.003, 0.037] & --$^\dagger$ & 0.03 & 0.02 & -- \\
+              & above & 0.97 & 0.95 & 0.029 [0.021, 0.033] & --$^\dagger$ & 0.00 & 0.02 & -- \\
+              & below & 0.98 & 0.92 & 0.042 [0.016, 0.060] & --$^\dagger$ & 0.01 & 0.01 & -- \\
 \bottomrule
-\multicolumn{8}{l}{\scriptsize $^\dagger$Upper bounds set by the 0.035 step; the fine sweep gives 0.011--0.016.}
+\multicolumn{9}{l}{\scriptsize Acc.: accuracy; Near: accuracy for $|d|\le0.105$; $w$ in image fractions; Contr.: contradiction rate.}\\[-1pt]
+\multicolumn{9}{l}{\scriptsize *Not identifiable. $^\dagger$Not reported: the pilot step (0.035) is too coarse for human transitions.}
 \end{tabular}}
 \end{table}
 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{figures/fig_curves.pdf}
-\caption{Mean $p_{\text{yes}}$ (markers) and fitted curves (Eq.~\ref{eq:psy}). (a) Fine horizontal sweep: humans switch within a few pixels of the boundary, Qwen2.5-VL-3B over a much wider range; the humans' plateau below 1 reflects two participants who answered ``no'' whenever the objects looked aligned. (b, c) Held-out set: Qwen-3B's ``below'' keeps a floor near 0.40 that Qwen-7B removes, while both Qwen models switch over a similar range; SmolVLM2 barely follows the geometry.}
+\caption{Mean responses (markers) and fits of \eqref{eq:psy}. (a) Fine horizontal set. (b, c) Held-out set.}
 \label{fig:curves}
 \end{figure*}
 
-\textbf{The pilot findings replicate.} On the held-out set (Table~\ref{tab:results}), Qwen2.5-VL-3B recognized objects almost perfectly (sensitivity 1.00, specificity 0.99) and its crossing points lie within $0.02$ of the true boundary, except for ``below,'' whose floor of $\gamma=0.40$ makes $d_{50}$ poorly identified. As predicted (H1), horizontal accuracy is 12.8 points lower near the boundary than far from it [95\% CI 10.4, 14.9]. As predicted (H2), a false ``below'' question receives a ``yes'' probability 0.34 [0.23, 0.45] higher than a false ``above'' question, producing 18\% contradictions; greedy accuracy (82\%) understates this, as the wrong-answer mass is 0.26. With layout now paired within each variant, ``below'' is answered 14 points less accurately when the target sits to the left of the reference [5, 25], confirming the axis interaction seen in the pilot.
-
-\textbf{Humans are an order of magnitude sharper.} On the fine sweep the median participant's transition is 5.3\,px wide (range 4.5--28), against 38--83\,px for Qwen's individual variants (Fig.~\ref{fig:width}b): every participant was sharper than every variant. At a separation of 0.035 (18\,px), humans answered 91\% of the shared trials correctly and Qwen 63--69\%. Humans are not error-free, though: two participants tended to answer ``no'' when objects looked aligned, which keeps pooled human accuracy at 89--92\% for separations of 0.05--0.07, where Qwen is already at 100\%. The decomposition separates these two failure modes, a wide transition in the model and a response bias in some observers, that accuracy alone conflates.
+\textbf{Pilot findings replicate on held-out scenes.} Qwen2.5-VL-3B recognized objects almost perfectly (sensitivity 1.00, specificity 0.99) and its crossing points \eqref{eq:d50} lie within 0.02 of the true boundary, with small but non-zero offsets for ``left'' and ``above'' (Table~\ref{tab:results}). For ``below'', the floor $\gamma=0.40$ leaves the curve barely above 0.5 (Fig.~\ref{fig:curves}c), so its $d_{50}$ is not identifiable (its bootstrap interval extends beyond the tested range). Supporting H1, horizontal accuracy is 12.8 points lower near the boundary than far from it [10.4, 14.9]. Supporting H2, a false ``below'' receives a $p_{\text{yes}}$ 0.34 higher than a false ``above'' [0.24, 0.45], with 18\% contradictions. With layout paired within variants, ``below'' is answered 14 points less accurately when the target is left of the reference [5, 25] (exploratory).
 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{figures/fig_resolution_human.pdf}
-\caption{(a) Greedy error of Qwen2.5-VL-3B on the fine sweep, with separation in image fractions: the 512 and 1024\,px curves overlap. (b) Transition width of each human participant and of each Qwen variant, expressed in pixels of a 512\,px image (log scale; human values at 4.5\,px reach the steepest slope the fit allows). Bars: medians.}
+\caption{(a) Error of Qwen2.5-VL-3B on the fine set at three input sizes. (b) Accuracy on the trials answered by humans, binary answers; bars: 95\% bootstrap intervals.}
 \label{fig:width}
 \end{figure*}
 
-\textbf{Resolution does not sharpen the model.} If the transition were limited by the 14\,px patch grid, its width in image fractions would halve at 1024\,px. Instead, the paired difference in width between 1024 and 512\,px is $-0.003$ [$-0.022$, $0.015$] for ``left'' and $+0.009$ [$-0.013$, $0.043$] for ``right'' (Fig.~\ref{fig:width}a), excluding the predicted reductions of $0.047$ and $0.081$ (H3 not supported). The 7B model was not run in this sweep. Reducing the input to 256\,px widens the transition by 0.07--0.11.
+\textbf{Humans resolve small separations better than the model.}\label{sec:humans} On the shared fine trials (Fig.~\ref{fig:width}b), humans were correct on 91\% of trials with separations of 5 to 18\,px, where Qwen-3B scored 56 to 67\%. From about 30\,px the model was as accurate as the pooled observers or better (100\% vs.\ 92 to 96\%), because two observers tended to answer ``no'' whenever the objects looked aligned, which appears as a lapse $\lambda$ of 0.11 to 0.13 and the plateau below 1 in Fig.~\ref{fig:curves}a. Without those two observers, human transitions were 4.5 to 5.4\,px wide and accuracy at 5 to 18\,px reached 96 to 98\%; a binomial maximum-likelihood fit gave widths of 4.6 and 5.8\,px for all 13, close to the least-squares 4.6 and 6.7\,px. Spanish prompts gave the same pattern (50 to 71\% below 18\,px). Binary-answer widths of Qwen-3B (37 and 75\,px) are poorly bounded with 8 deterministic variants, so we compare accuracy bins. Widths from $p_{\text{yes}}$ change with the logit scale (79, 83 and 107\,px for ``right'' at temperatures 0.5, 1 and 2), unlike greedy accuracy.
+
+\textbf{Resolution does not sharpen the model beyond 512\,px.} If the width were set by the 14\,px patch grid, it would halve in image fractions at 1024\,px. The paired difference in width between 1024 and 512\,px is $-0.003$ [$-0.025$, $0.016$] for ``left'' and $+0.009$ [$-0.011$, $0.040$] for ``right'' (Fig.~\ref{fig:width}a): no reduction was detected. This excludes the reductions of 0.047 and 0.081 predicted if the width were set by the patch grid (H3 not supported). Reducing the input to 256\,px widens the transition by 0.07 to 0.11, so resolution does matter below 512\,px.
+
+\textbf{Model size removes the floor but not the width.} Qwen2.5-VL-7B answered ``below'' as well as ``above'': the floor drops to 0.01 (Fig.~\ref{fig:curves}c), the H2 difference falls to 0.002 [0.001, 0.004], the layout effect disappears and contradictions fall to 5 to 6\%. Its transitions are not consistently sharper: paired over base variants, the 7B width is 0.05 smaller for the vertical relations ([0.02, 0.08] for ``below'', [0.03, 0.07] for ``above''), 0.04 larger for ``left'' [0.01, 0.07] and unchanged for ``right'' ($-0.007$ [$-0.03$, 0.02]). The 4-bit control shows that quantization does not explain the difference in the floor: Qwen-3B in 4-bit agreed with full precision on 94 to 99.6\% of greedy answers and kept the ``below'' floor ($\gamma=0.37$, H2 difference 0.27 [0.19, 0.36]); it widened transitions by 0.01 to 0.04. Width differences between 3B (full precision) and 7B (4-bit) are thus not attributable to size alone.
+
+\textbf{Controls locate the failures.} Recognition was near perfect for all models (sensitivity/specificity 1.00/0.99 for Qwen-3B, 1.00/1.00 for Qwen-7B, 0.99/1.00 for SmolVLM2). SmolVLM2 rejected every absent or attribute-swapped object, so its near-chance spatial answers are not a detection failure. It answered ``no'' to every spatial question without image and with a uniform image, so its ``yes'' bias for ``below'' appears only when the two objects are present. Qwen-3B answered ``yes'' to ``left of'' without image, a prior that the scene overrides only when the target is clearly to the right. Wording mattered for Qwen-3B: ``lower down than'' raised ``below'' accuracy from 0.81 to 0.94 on the same scenes and cut contradictions from 14\% to 8\%, whereas defining the relation through object centres lowered accuracy to 0.77 and raised contradictions to 45\%. Qwen-7B answered ``below'' correctly under all three wordings (0.95), and SmolVLM2 stayed at 0.61 to 0.64.
 
 \begin{table}[t]
 \centering
-\caption{Controls on the held-out set. Wording conditions use the same scenes ($|d|\in\{0.035,0.105,0.35\}$).}
-\label{tab:controls}
-\setlength{\tabcolsep}{3pt}
+\caption{Decision experiment on the held-out set ($n=1920$ decisions per model)}
+\label{tab:decision}
+\setlength{\tabcolsep}{2.2pt}
 \footnotesize
 \resizebox{\columnwidth}{!}{%
-\begin{tabular}{l c c c}
+\begin{tabular}{l l c c c c}
 \toprule
- & Qwen-3B & Qwen-7B & SmolVLM2 \\
+Model & Policy & Coverage & Selective risk & Errors/1000 & Hybrid error \\
 \midrule
-Recognition sensitivity / specificity & 1.00 / 0.99 & 1.00 / 1.00 & 0.99 / 1.00 \\
-``Yes'' without image (r / l / a / b) & 0 / 1 / .25 / 0 & .33 / 0 / 0 / 0 & 0 / 0 / 0 / 0 \\
-``Yes'' with uniform image (r / l / a / b) & 0 / 1 / 0 / 0 & .50 / 0 / .17 / 0 & 0 / 0 / 0 / 0 \\
+Qwen-3B  & accept all      & 1.00 & 6.5\% [4.0, 8.9]   & 65 [40, 89]    & 6.5\% \\
+         & rule \eqref{eq:rule} & 0.89 [0.84, 0.94] & 1.3\% [0.9, 1.7] & 11 [8, 15] & 1.2\% \\
 \midrule
-Accuracy: original / paraphrase / centres & .89 / .92 / .77 & .91 / .92 / .82 & .64 / .61 / .62 \\
-``Below'' accuracy: same three wordings & .81 / .94 / .68 & .95 / .95 / .95 & .51 / .59 / .51 \\
-Contradictions: same three wordings & .14 / .08 / .45 & .15 / .09 / .35 & .67 / .64 / .64 \\
+Qwen-7B  & accept all      & 1.00 & 3.0\% [2.3, 3.7]   & 30 [23, 37]    & 3.0\% \\
+         & rule \eqref{eq:rule} & 0.95 [0.94, 0.96] & 0.4\% [0.1, 0.8] & 4 [1, 7] & 0.4\% \\
+\midrule
+SmolVLM2 & accept all      & 1.00 & 32\% [27, 38]      & 324 [272, 378] & 32\% \\
+         & rule \eqref{eq:rule} & 0.37 [0.25, 0.48] & 3.1\% [1.3, 4.7] & 11 [4, 20] & 1.2\% \\
 \bottomrule
+\multicolumn{6}{l}{\scriptsize Metrics as in \eqref{eq:metrics}; hybrid error: abstentions resolved by the colour-centroid check.}
 \end{tabular}}
 \end{table}
 
-\textbf{Controls locate the failures} (Table~\ref{tab:controls}). SmolVLM2 also recognized the objects, rejecting every absent or attribute-swapped object, so its near-chance spatial answers are not a recognition failure. It answered ``no'' to every spatial question both without image and with a uniform image, so its ``yes'' bias for ``below'' appears only when the two objects are present. Qwen-3B answered ``yes'' to ``left of'' without image and with a uniform image alike, a pure language prior that the scene overrides only when the target is clearly to the right. Wording mattered for Qwen-3B: the paraphrase ``lower down than'' raised ``below'' accuracy from 0.81 to 0.94 on the same scenes and nearly halved contradictions, whereas defining the relation through the object centres lowered accuracy and raised contradictions. SmolVLM2 stayed at 0.61--0.64 under all wordings, a stable limitation rather than a phrasing effect.
-
-\textbf{Model capacity fixes the word, not the width.} Qwen2.5-VL-7B answered ``below'' as well as ``above'': its floor drops to 0.01, the H2 difference vanishes (0.002 [0.001, 0.004]), the left/right layout effect disappears, and contradictions fall to 5--6\%. It also recognized every object and showed weaker priors without image (Table~\ref{tab:controls}). Its transitions, however, are not systematically sharper (Fig.~\ref{fig:curves}b,c). Paired over base variants, the 7B transition is 0.05 narrower for the vertical relations ([0.02, 0.08] for ``below'', [0.03, 0.07] for ``above'') but 0.04 wider for ``left'' [0.01, 0.07] and unchanged for ``right'' ($-0.007$ [$-0.03$, 0.02]); all its widths remain 49--91\,px. H1 holds for both axes ($-9.7$ and $-10.4$ points). Its crossing points sit slightly on the positive side, up to 0.046 for ``above,'' i.e., it requires the target to be clearly above before agreeing.
-
-\textbf{Illustration for a robot.} For a camera covering a 60\,cm tabletop, Qwen's horizontal transition spans about 6--11\,cm, against under 1\,cm for the median human. This is an illustration of scale, not a safety estimate: it assumes this geometry, viewpoint and phrasing, and does not measure task-level failures.
+\textbf{From measurements to a decision rule.} Table~\ref{tab:decision} evaluates the rule \eqref{eq:rule} with the metrics \eqref{eq:metrics}. Each scene contributes two decisions, one with each question of the pair as primary, so all four relations are covered (accepting every answer gives 29 vs.\ 100 errors per 1000 for Qwen-3B depending on the primary). The psychometric fit predicts where these errors fall: the transition band, fitted on half of the base variants, contained 17 to 18\% of the other half's decisions but 53\% (Qwen-3B) and 98\% (Qwen-7B) of their errors. Abstaining on contradiction reduced wrong accepted decisions to 11 per 1000 for Qwen-3B, which acted on 89\% of decisions, and to 4 per 1000 for Qwen-7B, which acted on 95\%; among accepted decisions the error was 1.3\% and 0.4\%. Abstentions concentrated near the boundary (coverage 83 to 85\% for $|d|\le0.105$). For SmolVLM2 the rule acted on only 37\% of decisions. Resolving abstentions with the colour-centroid check gave hybrid errors of 0.4 to 1.2\%; this check is exact only on synthetic scenes. The rule doubles the queries: with the 4-bit 7B model on the T4 a decision takes about 5.4\,s, acceptable before a grasp but not for closed-loop control.
 
 \section{Discussion}
 
-\textbf{What limits the transition?} Qwen2.5-VL merges $2\times2$ patches of 14\,px into one visual token, so at 512\,px each token covers 28\,px, a third to a half of the measured width. A sampling limit of this kind would shrink with resolution; it did not, although the 1024\,px input carried 4.2 times more tokens. The coarse transition therefore arises after visual encoding, in how the model maps fine positional differences onto spatial words. Doubling the language model's size within the same family did not change this either, while it did repair the ``below'' asymmetry. The two failure modes therefore behave differently: the floor is a lexical weakness of the smaller model, which a paraphrase or a larger model removes; the transition width is shared across sizes and resolutions. A plausible contributor is training data in which spatial words are mostly used for clear cases, but our design cannot separate this from architectural causes.
+\textbf{What limits the transition?} Qwen2.5-VL merges $2\times2$ patches of 14\,px into one token, so at 512\,px a token covers 28\,px, a third to a half of the measured width. Our data are not compatible with a model in which the width is set only by this fixed input sampling: four times more tokens did not narrow it. Going from 3B to 7B parameters within the same family did not narrow it consistently either, while it did repair the ``below'' floor. The two failure modes therefore behave differently: the floor depends on wording and model, and a paraphrase or the larger model removes it; the transition width persisted across the resolutions and sizes we tested. Our design does not localize the cause (visual representation, training data or decoding).
 
-\textbf{Implications for CPS integration.} Before a VLM is used as a spatial perception component, the protocol yields three numbers per relation that translate into design rules: the crossing point indicates systematic bias; the width indicates the separation below which the answer should not be trusted, for example by enforcing a minimum object spacing or requesting a geometric check from another sensor; and the floor reveals relations or phrasings that should be avoided or reformulated. Because the measurements depend on wording, prompts should be validated with the same protocol before deployment. The probability of ``yes'' could support abstention near the boundary, but we did not evaluate its calibration, which would require held-out data and task-level outcomes.
+\textbf{Implications for CPS integration.} The protocol yields per relation a crossing point (systematic bias), a width (the separation range where answers are unreliable) and a floor (relations or phrasings to avoid). These numbers motivate concrete measures that the decision experiment supports: query each relation with its complement and abstain on disagreement; route abstentions, which concentrate inside the transition band, to an independent geometric check (a colour-centroid detector in our synthetic experiment; on a robot, for example, a depth camera or fiducial markers); and validate prompt wording with the same protocol before deployment. The protocol is a pre-integration test; it does not replace task-level validation on the target robot.
 
-\textbf{Threats to validity.} The stimuli are flat synthetic shapes on uniform backgrounds; real scenes add clutter, perspective and occlusion. Only open-weight models up to 7B parameters were tested; the 7B model ran in 4-bit precision, which may itself affect fine spatial judgments, and one prompt family per condition beyond the wording controls. Human observers were a convenience sample of 11, answered in Spanish, saw only part of the scenes, and two of them showed a ``no'' bias for nearly aligned objects; the human reference is therefore indicative rather than a population estimate. Crossing points with high floors (``below'' for Qwen-3B) are poorly identified, which is why we report floors and contradictions alongside them.
+\textbf{Threats to validity.} The stimuli are flat synthetic shapes on uniform backgrounds; real scenes add clutter, perspective and occlusion, and the colour-centroid baseline works only because the scenes are synthetic. Only open-weight models up to 7B were tested, the 7B model in 4-bit precision. Human observers were a convenience sample of 13 with uncontrolled viewing distance, who saw a subset of the scenes; the human reference is indicative rather than normative.
 
 \section{Conclusion}
 
-A psychometric decomposition, anchored to human observers and tested on held-out scenes, shows where open-weight VLMs lose track of spatial relations: Qwen2.5-VL models place their boundary close to the correct position but switch over a range roughly ten times wider than humans, a range that shrinks neither with input resolution nor with model size; the weakness of Qwen2.5-VL-3B on ``below'' is lexical and disappears with a paraphrase or with the 7B model; SmolVLM2 recognizes objects without grounding their relations. These measurements can serve as a pre-integration check for VLM-based perception in robotic and CPS pipelines. Future work will extend the protocol to spatially trained models~\cite{chen2024spatialvlm}, photographs of a fixed robot workspace with annotated positions, depth relations, and task-level evaluation in which the robot acts on the model's answers.
+A psychometric diagnostic, tested on held-out scenes and compared with human observers on the same binary measure, shows where open-weight VLMs lose track of directional relations. Qwen2.5-VL models place their boundary close to the correct position but performed worse than human observers at small separations (56 to 67\% vs.\ about 91\% correct at 5 to 18 pixels); this did not change with input resolution above 512\,px, with Spanish prompts or, consistently, with model size. Qwen2.5-VL-3B's residual ``yes'' for ``below'' depends on wording and disappears in the 7B model, and SmolVLM2 recognizes objects without consistent spatial answers. The fitted transition band predicts where errors concentrate, and a two-question consistency check with an independent geometric fallback turns these findings into a simple integration rule. Future work will apply the protocol to spatially trained models, photographs of a fixed robot workspace with annotated positions, depth relations, and closed-loop tasks.
 
 \bibliographystyle{IEEEtran}
 \bibliography{references}
