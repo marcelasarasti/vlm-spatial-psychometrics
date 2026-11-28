@@ -1,251 +1,302 @@
-@inproceedings{chen2024spatialvlm,
-  author={Chen, Boyuan and Xu, Zhuo and Kirmani, Sean and Ichter, Brian and Sadigh, Dorsa and Guibas, Leonidas and Xia, Fei},
-  booktitle={2024 IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
-  title={{SpatialVLM}: Endowing Vision-Language Models with Spatial Reasoning Capabilities},
-  year={2024},
-  pages={14455--14465},
-  doi={10.1109/CVPR52733.2024.01370}
+\documentclass[conference]{IEEEtran}
+
+% IEEE conference draft based on the official conference template.
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage[caption=false,font=footnotesize]{subfig}
+\usepackage{textcomp}
+\usepackage{orcidlink}
+\usepackage{hyperref}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+
+\begin{document}
+
+\title{Where Do Vision-Language Models Lose Track of Left and Right? A Psychometric Diagnostic of Spatial Answers for Robot Perception}
+
+\author{\IEEEauthorblockN{Marcela Sarasti-Ramirez\,%
+\orcidlink{0009-0001-8631-4697}}
+\IEEEauthorblockA{
+\textit{Master's Program in Electrical Engineering}\\
+\textit{Universidad Tecnol\'ogica de Pereira}\\
+Pereira, Colombia\\
+m.sarasti@utp.edu.co}
+\and
+\IEEEauthorblockN{Kevin David Ortega-Qui\~nones\,%
+\orcidlink{0009-0004-6187-0517}}
+\IEEEauthorblockA{
+\textit{Department of Electrical Engineering}\\
+\textit{Universidad Tecnol\'ogica de Pereira}\\
+Pereira, Colombia\\
+kevin.ortega@utp.edu.co}
+\and
+\IEEEauthorblockN{Daniel Zapata-Yarce\,%
+\orcidlink{0009-0000-3024-6624}}
+\IEEEauthorblockA{
+\textit{Department of Electrical Engineering}\\
+\textit{Universidad Tecnol\'ogica de Pereira}\\
+Pereira, Colombia\\
+daniel.zapata1@utp.edu.co}
+\and
+\IEEEauthorblockN{German Andres Holguin-Londono\,%
+\orcidlink{0000-0001-7760-5874}}
+\IEEEauthorblockA{
+\textit{Department of Electrical Engineering}\\
+\textit{Universidad Tecnol\'ogica de Pereira}\\
+Pereira, Colombia\\
+gahol@utp.edu.co}
+\and
+\IEEEauthorblockN{Mauricio Holgu\'in-Londo\~no\,%
+\orcidlink{0000-0001-6284-3327}}
+\IEEEauthorblockA{
+\textit{Department of Electrical Engineering}\\
+\textit{Universidad Tecnol\'ogica de Pereira}\\
+Pereira, Colombia\\
+mau.hol@utp.edu.co}
 }
 
-@inproceedings{song2025robospatial,
-  author={Song, Chan Hee and Blukis, Valts and Tremblay, Jonathan and Tyree, Stephen and Su, Yu and Birchfield, Stan},
-  booktitle={2025 IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
-  title={{RoboSpatial}: Teaching Spatial Understanding to {2D} and {3D} Vision-Language Models for Robotics},
-  year={2025},
-  pages={15768--15780},
-  doi={10.1109/CVPR52734.2025.01470}
-}
+\maketitle
 
-@book{szeliski2022vision,
-  author={Szeliski, Richard},
-  title={Computer Vision: Algorithms and Applications},
-  year={2022},
-  edition={2nd},
-  publisher={Springer},
-  doi={10.1007/978-3-030-34372-9}
-}
+\begin{abstract}
+Vision-language models (VLMs) can provide spatial statements for robotic and cyber-physical systems, but aggregate accuracy does not characterize how their responses vary with geometry. We evaluate four image-plane directional relations by moving one of two synthetic objects across a known decision boundary and fitting psychometric functions to model responses. The protocol separates the crossing point, transition width and asymptotic response scores, and includes held-out scenes, paired controls and a comparison with 13 human observers. On shared binary trials at separations of approximately 5 to 18 pixels, human accuracy was 91\% versus 63\% for Qwen2.5-VL-3B. Doubling its input resolution from 512 to 1024 pixels did not yield a detectable reduction in transition width. The 7B model exhibited a lower asymptotic ``yes'' score for false ``below'' queries (0.01 versus 0.40), but not uniformly narrower transitions. SmolVLM2-2.2B recognized the objects yet contradicted itself on 49 to 76\% of complementary queries. Abstaining on contradiction reduced erroneous accepted decisions from 65 to 11 per 1000 for Qwen2.5-VL-3B and from 30 to 4 for the 7B model, at 89\% and 95\% coverage, respectively. These results support the use of the protocol as a diagnostic prior to integrating VLMs into spatially grounded perception systems.
+\end{abstract}
 
-@inproceedings{kamath2023whatsup,
-  author={Kamath, Amita and Hessel, Jack and Chang, Kai-Wei},
-  booktitle={Proceedings of the 2023 Conference on Empirical Methods in Natural Language Processing},
-  title={What's ``up'' with Vision-Language Models? Investigating Their Struggle with Spatial Reasoning},
-  year={2023},
-  pages={9161--9175},
-  doi={10.18653/v1/2023.emnlp-main.568}
-}
+\begin{IEEEkeywords}
+vision-language models, spatial grounding, psychometric function, human baseline, selective prediction, robot perception, cyber-physical systems
+\end{IEEEkeywords}
 
-@article{liu2023vsr,
-  author={Liu, Fangyu and Emerson, Guy and Collier, Nigel},
-  journal={Transactions of the Association for Computational Linguistics},
-  title={Visual Spatial Reasoning},
-  year={2023},
-  volume={11},
-  pages={635--651},
-  doi={10.1162/tacl_a_00566}
-}
+\section{Introduction}
 
-@article{tangtartharakul2026deficits,
-  author={Tangtartharakul, Gene and Storrs, Katherine R.},
-  journal={Nature Machine Intelligence},
-  title={Visual Language Models Show Widespread Visual Deficits on Neuropsychological Tests},
-  year={2026},
-  volume={8},
-  number={2},
-  pages={209--219},
-  doi={10.1038/s42256-026-01179-y}
-}
+Spatial perception is fundamental to robotic systems that interpret object relations and execute language-guided manipulation tasks~\cite{chen2024spatialvlm,song2025robospatial}. Conventional computer vision and deep learning methods estimate object locations from visual observations~\cite{szeliski2022vision}, allowing directional relations to be determined geometrically. Vision-language models (VLMs) instead enable spatial queries through natural language, supporting interaction interfaces that do not require users to specify explicit geometric coordinates~\cite{chen2024spatialvlm,song2025robospatial}.
 
-@inproceedings{xu2025psychometrics,
-  author={Xu, Wenrui and Lyu, Dalin and Wang, Weihang and Feng, Jie and Gao, Chen and Li, Yong},
-  booktitle={Proceedings of the 63rd Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers)},
-  title={Defining and Evaluating Visual Language Models' Basic Spatial Abilities: A Perspective from Psychometrics},
-  year={2025},
-  pages={11571--11590},
-  doi={10.18653/v1/2025.acl-long.567}
-}
+Despite these capabilities, VLMs exhibit limitations in elementary spatial reasoning, even when objects are correctly recognized~\cite{kamath2023whatsup,liu2023vsr,tangtartharakul2026deficits}. Although existing benchmarks assess spatial reasoning through controlled visual tasks and accuracy-based metrics~\cite{kamath2023whatsup,xu2025psychometrics}, aggregate accuracy alone cannot characterize how responses vary with object separation or distinguish boundary-related errors from persistent response biases. Characterizing these behaviors is particularly relevant to applications involving spatial object references, relative-position instructions and visual verification of task conditions~\cite{chen2024spatialvlm,song2025robospatial}.
 
-@article{wichmann2001psychometric,
-  author={Wichmann, Felix A. and Hill, N. Jeremy},
-  journal={Perception \& Psychophysics},
-  title={The Psychometric Function: {I}. Fitting, Sampling, and Goodness of Fit},
-  year={2001},
-  volume={63},
-  number={8},
-  pages={1293--1313},
-  doi={10.3758/BF03194544}
-}
+Psychometric methods provide a framework for characterizing perceptual responses under controlled stimulus variation~\cite{wichmann2001psychometric} and have recently been applied to evaluating spatial abilities in VLMs~\cite{xu2025psychometrics}. Building on this approach, this work presents a diagnostic methodology for directional responses based on controlled image-plane displacement. The main contributions are: \textit{i)} a controlled experimental protocol for characterizing directional responses through psychometric crossing point, transition width, floor and lapse; \textit{ii)} a comparison with human observers on shared trials using binary responses, complemented by experiments on input resolution, model size, quantization, object recognition and query wording; and \textit{iii)} an evaluation of a consistency-based abstention rule using complementary queries, quantifying the trade-off between coverage and selective risk. The methodology is intended to inform the integration of existing VLMs into spatial perception and human-robot interaction systems, complementing rather than replacing geometric methods.
 
-@inproceedings{zhu2025cospace,
-  author={Zhu, Yiqi and Wang, Ziyue and Zhang, Can and Li, Peng and Liu, Yang},
-  booktitle={2025 IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
-  title={{CoSpace}: Benchmarking Continuous Space Perception Ability for Vision-Language Models},
-  year={2025},
-  pages={29569--29579},
-  doi={10.1109/CVPR52734.2025.02753}
-}
+Code, stimuli and experimental data are available at \url{https://github.com/marcelasarasti/vlm-spatial-psychometrics}.
 
-@inproceedings{tong2024eyes,
-  author={Tong, Shengbang and Liu, Zhuang and Zhai, Yuexiang and Ma, Yi and LeCun, Yann and Xie, Saining},
-  booktitle={2024 IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
-  title={Eyes Wide Shut? Exploring the Visual Shortcomings of Multimodal {LLMs}},
-  year={2024},
-  pages={9568--9578},
-  doi={10.1109/CVPR52733.2024.00914}
-}
+\section{Related Work}
 
-@inproceedings{li2024naturalbench,
-  author={Li, Baiqi and Lin, Zhiqiu and Peng, Wenxuan and Nyandwi, Jean de Dieu and Jiang, Daniel and Ma, Zixian and Khanuja, Simran and Krishna, Ranjay and Neubig, Graham and Ramanan, Deva},
-  booktitle={Advances in Neural Information Processing Systems},
-  title={{NaturalBench}: Evaluating Vision-Language Models on Natural Adversarial Samples},
-  year={2024},
-  volume={37},
-  pages={17044--17068},
-  doi={10.52202/079017-0542}
-}
+Spatial reasoning benchmarks such as What'sUp~\cite{kamath2023whatsup} and VSR~\cite{liu2023vsr} evaluate directional relations using controlled object arrangements and natural images, respectively. SpatialVLM~\cite{chen2024spatialvlm} and RoboSpatial~\cite{song2025robospatial} address spatial limitations through specialized training data, whereas CoSpace~\cite{zhu2025cospace} evaluates continuous spatial understanding across multiple views. These approaches differ from the present study, which characterizes directional responses as a function of controlled image-plane displacement without modifying the evaluated models.
 
-@article{kamath2026pragmatics,
-  author={Kamath, Amita and Hessel, Jack and Chandu, Khyathi and Hwang, Jena D. and Chang, Kai-Wei and Krishna, Ranjay},
-  journal={Transactions of the Association for Computational Linguistics},
-  title={Scale Can't Overcome Pragmatics: The Impact of Reporting Bias on Vision-Language Reasoning},
-  year={2026},
-  volume={14},
-  pages={918--935},
-  doi={10.1162/tacl.a.690}
-}
+MMVP~\cite{tong2024eyes} and NaturalBench~\cite{li2024naturalbench} employ paired visual stimuli to examine visual grounding and response biases. Kamath et al.~\cite{kamath2026pragmatics} further identify limitations associated with reporting bias in vision-language reasoning. From a cognitive perspective, neuropsychological and psychometric evaluations reveal discrepancies between object recognition and elementary visual abilities~\cite{tangtartharakul2026deficits,xu2025psychometrics}. Hernández-Cámara et al.~\cite{hernandezcamara2026contrast} employ psychometric functions to estimate contrast sensitivity from verbal model responses, providing a methodological precedent for quantitative perceptual diagnostics.
 
-@article{hernandezcamara2026contrast,
-  author={Hernández-Cámara, Pablo and Gomez-Villa, Alexandra and Jaén-Lorites, Jose Manuel and Vila-Tomás, Jorge and Laparra, Valero and Malo, Jesús},
-  journal={Neural Networks},
-  title={Contrast Sensitivity in Multimodal Large Language Models: A Psychophysics-Inspired Evaluation},
-  year={2026},
-  volume={201},
-  pages={108903},
-  doi={10.1016/j.neunet.2026.108903}
-}
+COMFORT~\cite{zhang2025comfort} provides a closely related approach by analyzing directional response probabilities under angular variations, reference-frame transformations and different linguistic conventions. In contrast, our protocol examines linear displacement within a fixed viewer-centered reference frame, separately characterizes transition width, crossing point and asymptotic response scores, and compares binary responses with human observers on shared trials. It additionally evaluates the coverage and selective risk of a complementary-query abstention rule.
 
-@inproceedings{zhang2025comfort,
-  author={Zhang, Zheyuan and Hu, Fengyuan and Lee, Jayjun and Shi, Freda and Kordjamshidi, Parisa and Chai, Joyce and Ma, Ziqiao},
-  booktitle={International Conference on Learning Representations (ICLR)},
-  title={Do Vision-Language Models Represent Space and How? Evaluating Spatial Frame of Reference under Ambiguities},
-  year={2025},
-}
+\section{Methodology}
 
-@article{regier2001grounding,
-  author={Regier, Terry and Carlson, Laura A.},
-  journal={Journal of Experimental Psychology: General},
-  title={Grounding Spatial Language in Perception: An Empirical and Computational Investigation},
-  year={2001},
-  volume={130},
-  number={2},
-  pages={273--298},
-  doi={10.1037/0096-3445.130.2.273}
-}
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/method.pdf}
+\caption{Overview of the methodology: (a) psychometric diagnostic protocol and (b) consistency-based decision rule.}
+\label{fig:method}
+\end{figure*}
 
-@inproceedings{guo2017calibration,
-  author={Guo, Chuan and Pleiss, Geoff and Sun, Yu and Weinberger, Kilian Q.},
-  booktitle={Proceedings of the 34th International Conference on Machine Learning},
-  title={On Calibration of Modern Neural Networks},
-  year={2017},
-  volume={70},
-  pages={1321--1330},
-  series={Proceedings of Machine Learning Research},
-}
+The methodology comprises two complementary components, illustrated in Fig.~\ref{fig:method}. The diagnostic protocol characterizes VLM responses under controlled spatial displacements through psychometric fitting, comparison with human observers and experimental controls. The consistency-based decision rule evaluates whether complementary directional queries can identify responses that warrant independent geometric verification.
 
-@book{kingdom2016psychophysics,
-  author={Kingdom, Frederick A. A. and Prins, Nicolaas},
-  title={Psychophysics: A Practical Introduction},
-  year={2016},
-  edition={2nd},
-  publisher={Academic Press},
-  address={London},
-  isbn={9780124071568}
-}
+\subsection{Controlled stimuli}\label{sec:stimuli}
 
-@article{prins2012lapse,
-  author={Prins, Nicolaas},
-  journal={Journal of Vision},
-  title={The Psychometric Function: The Lapse Rate Revisited},
-  year={2012},
-  volume={12},
-  number={6},
-  pages={25},
-  doi={10.1167/12.6.25}
-}
+Each image of width $W$ and height $H$ contains a reference object centered at $(x_r,y_r)$ and a target object centered at $(x_t,y_t)$, with the coordinate origin at the top-left corner. The normalized horizontal and vertical displacements are defined in \eqref{eq:disp}:
 
-@book{efron1993bootstrap,
-  author={Efron, Bradley and Tibshirani, Robert J.},
-  title={An Introduction to the Bootstrap},
-  year={1993},
-  publisher={Chapman \& Hall},
-  address={New York},
-  isbn={9780412042317}
-}
+\begin{equation}
+d_x=\frac{x_t-x_r}{W},\qquad d_y=\frac{y_r-y_t}{H}.
+\label{eq:disp}
+\end{equation}
 
-@article{field2007clustered,
-  author={Field, C. A. and Welsh, A. H.},
-  journal={Journal of the Royal Statistical Society Series B: Statistical Methodology},
-  title={Bootstrapping Clustered Data},
-  year={2007},
-  volume={69},
-  number={3},
-  pages={369--390},
-  doi={10.1111/j.1467-9868.2007.00593.x}
-}
+Let $d$ denote the displacement along the tested axis, with positive values corresponding to right or above and $|d|$ representing normalized separation. Ground truth is determined by bounding-box centers, a geometric simplification of spatial-term reference points~\cite{regier2001grounding}. Each base variant specifies object shapes, colors, sizes, background and reference position, which remain fixed throughout the displacement sweep. A perpendicular offset prevents object overlap. Trials with $d=0$ are retained for psychometric fitting but excluded from accuracy and decision metrics.
 
-@article{elazar2021consistency,
-  author={Elazar, Yanai and Kassner, Nora and Ravfogel, Shauli and Ravichander, Abhilasha and Hovy, Eduard and Sch{\"u}tze, Hinrich and Goldberg, Yoav},
-  journal={Transactions of the Association for Computational Linguistics},
-  title={Measuring and Improving Consistency in Pretrained Language Models},
-  year={2021},
-  volume={9},
-  pages={1012--1031},
-  doi={10.1162/tacl_a_00410}
-}
+\subsection{Model queries}\label{sec:query}
 
-@article{chow1970reject,
-  author={Chow, C. K.},
-  journal={IEEE Transactions on Information Theory},
-  title={On Optimum Recognition Error and Reject Tradeoff},
-  year={1970},
-  volume={16},
-  number={1},
-  pages={41--46},
-  doi={10.1109/TIT.1970.1054406}
-}
+Each scene is independently presented with two complementary directional queries (right and left, or above and below). An example is: ``From the viewer's point of view, is the red square to the right of the yellow circle? Answer with yes or no.'' Following~\cite{zhang2025comfort}, a forward pass provides the greedy first-token response and the normalized yes score defined in \eqref{eq:pyes}:
 
-@inproceedings{geifman2017selective,
-  author={Geifman, Yonatan and El-Yaniv, Ran},
-  booktitle={Advances in Neural Information Processing Systems},
-  title={Selective Classification for Deep Neural Networks},
-  year={2017},
-  volume={30},
-  pages={4878--4887}
-}
+\begin{equation}
+p_{\mathrm{yes}}=\frac{\sum_{t\in\mathcal{Y}}P(t)}{\sum_{t\in\mathcal{Y}}P(t)+\sum_{t\in\mathcal{N}}P(t)}.
+\label{eq:pyes}
+\end{equation}
 
-@inproceedings{dettmers2023qlora,
-  author={Dettmers, Tim and Pagnoni, Artidoro and Holtzman, Ari and Zettlemoyer, Luke},
-  booktitle={Advances in Neural Information Processing Systems},
-  title={{QLoRA}: Efficient Finetuning of Quantized {LLMs}},
-  year={2023},
-  volume={36},
-  pages={10088--10115},
-  doi={10.52202/075280-0441}
-}
+Here, $P(t)$ denotes the first-token probability, and $\mathcal{Y}$ and $\mathcal{N}$ contain the token identifiers associated with variants of yes and no. A greedy response outside these sets is classified as invalid. Since the score depends on the logit scale~\cite{guo2017calibration}, it represents a relative response preference rather than a calibrated probability of correctness. Comparisons with human observers are therefore based on binary responses.
 
-@inproceedings{marafioti2025smolvlm,
-  author={Marafioti, Andr{\'e}s and Zohar, Orr and Farr{\'e}, Miquel and Noyan, Merve and Bakouch, Elie and Cuenca Jim{\'e}nez, Pedro Manuel and Zakka, Cyril and Ben Allal, Loubna and Lozhkov, Anton and Tazi, Nouamane and Srivastav, Vaibhav and Lochner, Joshua and Larcher, Hugo and Morlon, Mathieu and Tunstall, Lewis and von Werra, Leandro and Wolf, Thomas},
-  booktitle={Second Conference on Language Modeling (COLM)},
-  title={{SmolVLM}: Redefining Small and Efficient Multimodal Models},
-  year={2025}
-}
+\subsection{Psychometric model}\label{sec:psy}
 
-@article{sauter2020online,
-  author={Sauter, Marian and Draschkow, Dejan and Mack, Wolfgang},
-  journal={Brain Sciences},
-  title={Building, Hosting and Recruiting: A Brief Introduction to Running Behavioral Experiments Online},
-  year={2020},
-  volume={10},
-  number={4},
-  pages={251},
-  doi={10.3390/brainsci10040251}
-}
+Psychometric functions are fitted independently for each model, scene set, input resolution and directional relation. The effective displacement $d_{\mathrm{eff}}$ corresponds to $d$ for right and above, and $-d$ for left and below, so that positive values indicate that the queried relation is true. The four-parameter psychometric function in \eqref{eq:psy}~\cite{wichmann2001psychometric,kingdom2016psychophysics} describes the mean yes score for VLMs or the empirical yes frequency for human binary responses:
+
+\begin{equation}
+f(d_{\mathrm{eff}})=\gamma+\frac{1-\gamma-\lambda}{1+e^{-k(d_{\mathrm{eff}}-b)}}.
+\label{eq:psy}
+\end{equation}
+
+Parameters $b$ and $k$ determine the location and slope of the transition, respectively. The floor $\gamma$ and lapse $\lambda$ define the lower and upper asymptotes, $\gamma$ and $1-\lambda$. For continuous model scores, these parameters describe asymptotic response preferences rather than empirical error rates. Their explicit estimation helps separate residual response tendencies from transition sensitivity~\cite{prins2012lapse}.
+
+The crossing point $d_{50}$, defined in \eqref{eq:d50} for $k>0$ and $\gamma,\lambda<0.5$, corresponds to a fitted response of 0.5 and characterizes directional bias relative to zero displacement.
+
+\begin{equation}
+d_{50}=b+\frac{1}{k}\ln\left(\frac{0.5-\gamma}{0.5-\lambda}\right).
+\label{eq:d50}
+\end{equation}
+
+The transition width $w$ in \eqref{eq:width} measures the normalized displacement required to traverse 10 to 90\% of the fitted asymptotic range:
+
+\begin{equation}
+w=\frac{2\ln 9}{k}\approx\frac{4.394}{k}.
+\label{eq:width}
+\end{equation}
+
+This interval is centered at $b$, which need not coincide with $d_{50}$. Width can also be expressed in pixels using the corresponding image dimension.
+
+Equation~\eqref{eq:psy} is fitted to the mean response at each displacement by least squares weighted by observation count. Binomial maximum likelihood provides an additional sensitivity analysis for human responses. Parameter bounds are $b\in[-0.5,0.5]$, $k\in[0,500]$ and $\gamma,\lambda\in[0,0.5]$. The upper bound on $k$ limits the minimum estimable width in \eqref{eq:width} to 0.0088 (4.5\,px at 512\,px), while widths are undefined for $k<1$. Fits are flagged when either asymptote parameter approaches its upper bound (0.499 or greater), the width exceeds the tested displacement span or the crossing point is undefined or outside the tested domain. Crossing points are also withheld from reporting when their bootstrap confidence intervals extend beyond that domain.
+
+\subsection{Statistical inference}\label{sec:stats}
+
+To account for dependence among trials, 95\% percentile confidence intervals are estimated using cluster bootstrap resampling~\cite{efron1993bootstrap,field2007clustered}, with base variants and participants as the resampling units for VLMs and humans, respectively. Human and model accuracy are compared on shared scene--question pairs, while the planned hypothesis tests use paired differences within base variants (Section~\ref{sec:hyp}). The main analysis uses 2000 bootstrap resamples, with fewer resamples in auxiliary sensitivity analyses.
+
+\subsection{Consistency-based decision rule}\label{sec:rule}
+
+For nonzero displacements, exactly one of the two complementary directional relations is true under the adopted geometric definition. Identical binary responses therefore indicate at least one error without requiring access to ground truth, following the principle of consistency testing~\cite{elazar2021consistency}. Let $a(q)$ and $a(\bar{q})$ denote the greedy binary responses to a primary query and its complement. The acceptance criterion is defined in \eqref{eq:rule}:
+
+\begin{equation}
+\text{accept}\iff a(q)\ne a(\bar{q}).
+\label{eq:rule}
+\end{equation}
+
+As illustrated in Fig.~\ref{fig:method}(b), contradictory responses trigger abstention and may be resolved through independent geometric verification. Consistency is necessary but not sufficient for correctness. The evaluated directional responses are binary; invalid responses would require rejection in a practical implementation.
+
+The rule is evaluated against an accept-all policy, considering each relation in a complementary pair as the primary query. Following selective classification~\cite{chow1970reject,geifman2017selective}, coverage, selective risk and erroneous acceptances per 1000 decisions are defined in \eqref{eq:metrics}:
+
+\begin{equation}
+\begin{aligned}
+\text{coverage}&=\frac{n_a}{n},\qquad
+\text{selective risk}=\frac{n_e}{n_a},\\
+\text{errors/1000}&=\frac{1000n_e}{n},
+\end{aligned}
+\label{eq:metrics}
+\end{equation}
+
+where $n$ is the total number of decisions, $n_a$ the number of accepted decisions and $n_e$ the number of erroneous accepted decisions. Hybrid error is additionally evaluated by resolving abstentions through color segmentation and bounding-box center comparison.
+
+To assess whether errors concentrate near the fitted decision boundary, an operational uncertainty band is defined in \eqref{eq:band} using the crossing point and transition width from \eqref{eq:d50} and \eqref{eq:width}, respectively:
+
+\begin{equation}
+\mathcal{B}=[d_{50}-w/2,\ d_{50}+w/2].
+\label{eq:band}
+\end{equation}
+
+Unlike the psychometric transition interval, this band is centered at $d_{50}$. Its parameters are estimated independently for each relation from nonzero-displacement trials in one half of the base variants and evaluated on the other half, exchanging folds. The proportions of decisions and errors within the band are reported. Undefined crossings or widths result in all evaluated displacements being included in the band. This analysis characterizes error concentration independently of the acceptance criterion in \eqref{eq:rule}.
+
+\section{Experimental Setup}
+
+\subsection{Scene sets}
+
+Base variants combine six colors, three shapes, two backgrounds, three possible sizes per object and reference-position jitter, with a normalized perpendicular offset of 0.15. The pilot set comprises 504 images at 512\,px (12 variants, two axes and 21 displacement levels spaced by 0.035 over $[-0.35,0.35]$). The fine horizontal set uses eight variants with $|d|\leq0.1$ and a step of 0.005, rendered at 256, 512 and 1024\,px with identical normalized geometry. The held-out set comprises 1008 images at 512\,px, using the pilot displacement levels and 12 new base variants with both perpendicular-offset signs. Color segmentation verified nontriangular target centers within 1\,px of their specified positions.
+
+\subsection{Models and controls}
+
+We evaluate Qwen2.5-VL-3B-Instruct in BF16, Qwen2.5-VL-7B-Instruct in NF4~\cite{dettmers2023qlora}, and SmolVLM2-2.2B-Instruct~\cite{marafioti2025smolvlm}, using zero-shot inference on an NVIDIA T4 (Transformers 5.22.1, PyTorch 2.14.1, bitsandbytes 0.50.2). The three input resolutions yield 81, 324 and 1369 visual tokens for Qwen-3B. On held-out queries, the minimum combined yes/no token mass in \eqref{eq:pyes} is 0.957 across Qwen configurations and 0.891 for SmolVLM2.
+
+Controls include object recognition (present, absent and attribute-swapped objects), queries without visual input or with a uniform image, and paraphrased and center-based queries at $|d|\in\{0.035,0.105,0.35\}$. Qwen-3B is additionally evaluated using the Spanish questions presented to human observers and in NF4 on the held-out set.
+
+\subsection{Human observers}
+
+Sixteen adult volunteers completed a web-based task after providing informed consent. Participants answered 332 randomized trials from the pilot and fine sets (four variants per axis and set, alternating query types within displacement sweeps), distributed across four blocks following practice trials with feedback. Spanish instructions specified a viewer-centered comparison of object centers. Images were displayed at up to $512\times512$ CSS pixels after a 350\,ms fixation cross, without a response time limit or controlled viewing distance. Prespecified exclusions based on easy-trial accuracy below 90\% ($|d|\geq0.21$) or display size below 512 CSS pixels removed three participants, leaving 13 observers.
+
+\subsection{Hypotheses}\label{sec:hyp}
+
+Three hypotheses were established after the pilot: \textit{H1}, accuracy is lower near the boundary ($|d|\leq0.105$) than far from it ($|d|>0.21$); \textit{H2}, false below queries yield higher $p_{\mathrm{yes}}$ than false above queries at $|d|>0.21$; and \textit{H3}, the normalized transition width in \eqref{eq:width} decreases for Qwen-3B when increasing input resolution from 512 to 1024\,px. H1 and H2 are evaluated on the held-out set and H3 on the fine set. Remaining comparisons are exploratory.
+
+
+\section{Results and Discussion}
+
+\begin{table}[t]
+\centering
+\caption{Directional responses on the held-out set}
+\label{tab:results}
+\setlength{\tabcolsep}{2pt}
+\footnotesize
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{l l c c c c c c c}
+\toprule
+Model & Rel. & Acc. & Near & $d_{50}$ [95\% CI] & $w$ & $\gamma$ & $\lambda$ & Contr. \\
+\midrule
+Qwen-3B & right & 0.94 & 0.81 & $-0.001$ [$-0.006$, 0.005] & 0.19 & 0.00 & 0.00 & 0.04 \\
+        & left  & 0.98 & 0.93 & 0.019 [0.013, 0.024] & 0.12 & 0.00 & 0.00 & 0.04 \\
+        & above & 1.00 & 0.99 & 0.011 [0.002, 0.020] & 0.15 & 0.07 & 0.04 & 0.18 \\
+        & below & 0.82 & 0.81 & * & 0.17 & 0.40 & 0.06 & 0.18 \\
+\midrule
+Qwen-7B & right & 0.97 & 0.89 & 0.008 [$-0.007$, 0.022] & 0.18 & 0.01 & 0.00 & 0.05 \\
+(NF4)   & left  & 0.98 & 0.92 & 0.029 [0.019, 0.039] & 0.16 & 0.02 & 0.00 & 0.05 \\
+        & above & 0.95 & 0.84 & 0.046 [0.036, 0.059] & 0.10 & 0.00 & 0.01 & 0.06 \\
+        & below & 0.99 & 0.95 & 0.016 [0.008, 0.025] & 0.12 & 0.01 & 0.01 & 0.06 \\
+\midrule
+SmolVLM2 & right & 0.79 & 0.62 & $-0.121$ [$-0.184$, $-0.080$] & 0.32 & 0.35 & 0.12 & 0.49 \\
+         & left  & 0.68 & 0.56 & * & * & 0.50 & 0.02 & 0.49 \\
+         & above & 0.73 & 0.60 & * & 0.44 & 0.43 & 0.07 & 0.76 \\
+         & below & 0.50 & 0.50 & * & * & 0.20 & 0.04 & 0.76 \\
+\bottomrule
+\multicolumn{9}{l}{\scriptsize Acc.: accuracy; Near: accuracy for $|d|\leq0.105$; Contr.: contradiction rate.}\\
+\multicolumn{9}{l}{\scriptsize $d_{50}$ and $w$ are normalized displacements. *Unreliable estimate.}
+\end{tabular}}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.90\textwidth]{figures/fig_curves.pdf}
+\caption{Mean responses and psychometric fits from \eqref{eq:psy}: (a) fine horizontal set; (b) horizontal and (c) vertical held-out relations.}
+\label{fig:curves}
+\end{figure*}
+
+Table~\ref{tab:results} and Fig.~\ref{fig:curves} distinguish directional bias, gradual transitions and persistent response preferences. Reliable Qwen-3B crossings lie within 0.02 of zero, although the below relation exhibits a floor of 0.40 and an unreliable crossing. H1 is supported horizontally for Qwen-3B (accuracy decreases by 12.8 percentage points near the boundary, 95\% CI: 10.4 to 14.9) and along both axes for Qwen-7B and SmolVLM2. Supporting H2, differences in mean yes scores between false below and above queries are 0.336 [0.237, 0.448], 0.002 [0.001, 0.003] and 0.258 [0.176, 0.345], respectively. These results distinguish boundary-related errors from persistent, relation-specific response tendencies.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.90\textwidth]{figures/fig_resolution_human.pdf}
+\caption{(a) Qwen-3B error rates at three input resolutions. (b) Binary accuracy on shared trials, with 95\% bootstrap intervals.}
+\label{fig:width}
+\end{figure*}
+
+On shared fine-set trials (Fig.~\ref{fig:width}(b)), human accuracy reaches 90.8\% at separations of approximately 5 to 18\,px, compared with 62.5\% and 65.0\% for Qwen-3B using English and Spanish queries. Human transition widths range from 4.6 to 6.7\,px under least squares and from 4.6 to 5.8\,px under maximum likelihood. Excluding two observers with strong negative-response tendencies reduces widths to 4.5 to 5.4\,px and increases accuracy to 96 to 98\% in the same separation bin. Model binary-response widths (37 and 75\,px) have broad confidence intervals. Increasing logit temperature from 0.5 to 2 changes the score-based right transition width from 79 to 107\,px without changing greedy responses, indicating that fitted widths characterize response sensitivity rather than intrinsic perceptual resolution.
+
+Increasing input resolution from 512 to 1024\,px (Fig.~\ref{fig:width}(a)) yields normalized width differences of $-0.003$ [$-0.025$, 0.016] for left and 0.009 [$-0.011$, 0.040] for right. H3 is not supported, and both intervals exclude the reductions predicted by a fixed-grid explanation (0.047 and 0.081, respectively). At 256\,px, estimated widths increase by 0.068 and 0.108, although the right-relation interval includes zero. Thus, fixed visual sampling alone does not explain the observed transitions.
+
+The below floor decreases to 0.01 in Qwen-7B but remains elevated in NF4 Qwen-3B ($\gamma=0.37$). At matched precision, Qwen-7B exhibits narrower vertical transitions, a slightly narrower right transition and a wider left transition. Recognition sensitivity and specificity are approximately 99\% or higher across models, despite contradiction rates reaching 76\% in SmolVLM2. Paraphrasing below queries increases Qwen-3B accuracy from 81\% to 94\%, whereas center-based wording reduces it to 68\%; overall contradiction rates are 14\%, 8\% and 45\%, respectively. Qwen-7B below accuracy remains approximately 95\% across wordings. These findings indicate that response-transition width and asymptotic preferences are affected differently by model configuration and wording, without establishing their underlying causes.
+
+\begin{table}[t]
+\centering
+\caption{Selective prediction on 1920 held-out decisions per model}
+\label{tab:decision}
+\setlength{\tabcolsep}{2pt}
+\footnotesize
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{l c c c c}
+\toprule
+ & Accept all & \multicolumn{3}{c}{Consistency-based rule} \\
+\cmidrule(lr){3-5}
+Model & Errors/1000 & Coverage (\%) & Risk (\%) & Errors/1000 \\
+\midrule
+Qwen-3B  & 65 [40, 89]    & 89 [84, 94] & 1.3 [0.9, 1.7] & 11 [8, 15] \\
+Qwen-7B  & 30 [23, 37]    & 95 [94, 96] & 0.4 [0.1, 0.8] & 4 [1, 7] \\
+SmolVLM2 & 324 [272, 378] & 37 [25, 48] & 3.1 [1.3, 4.7] & 11 [4, 20] \\
+\bottomrule
+\multicolumn{5}{l}{\scriptsize Metrics from \eqref{eq:metrics}; brackets indicate 95\% confidence intervals.}
+\end{tabular}}
+\end{table}
+
+Table~\ref{tab:decision} shows that the rule in \eqref{eq:rule} reduces erroneous acceptances at a coverage cost. The cross-fitted operational band in \eqref{eq:band} contains 17 to 18\% of Qwen decisions but 53\% and 98\% of their errors for the 3B and 7B models, respectively. Resolving abstentions through color-based bounding-box center comparison yields hybrid error rates of 0.4 to 1.2\%. These results motivate independent verification of contradictory responses, although the two-query policy requires approximately 5.4\,s per Qwen-7B decision on the T4, and superiority over alternative rejection strategies has not been established.
+
+The study is restricted to synthetic two-dimensional center-based relations, open-weight models up to 7B and 13 observers with uncontrolled viewing distance. Model-size comparisons are observational, while poorly constrained fits, minimum estimable widths and undefined operational bands limit psychometric interpretation. Neither geometric fallback performance on real scenes nor task-level robotic behavior has been validated.
+
+\section{Conclusion}
+
+The proposed psychometric diagnostic distinguishes directional bias, gradual response transitions and persistent asymptotic preferences that aggregate accuracy alone cannot characterize. The experiments show that successful object recognition does not guarantee reliable directional responses and that increasing input resolution or model size does not necessarily improve transition sensitivity. The human comparison further identifies substantial performance differences at small spatial separations. Together, these findings establish the importance of evaluating directional responses as a function of geometric displacement rather than relying exclusively on categorical correctness.
+
+Complementary-query abstention reduced erroneous acceptances by approximately 82\% and 86\% for Qwen-3B and Qwen-7B, respectively, while retaining 89\% and 95\% coverage. Although consistency does not guarantee correctness, it provides an operational criterion for selective prediction without requiring ground truth at inference. By connecting quantitative response characterization with decision-level reliability, the methodology provides a pre-integration diagnostic for spatially grounded perception and human-robot interaction, complementing geometric localization without assuming that VLMs can replace it.
+
+\section*{Acknowledgments}
+The authors acknowledge the Maestría en Ingeniería Eléctrica and the Doctorado en Ingeniería at the Universidad Tecnológica de Pereira, as well as the Vicerrectoría de Investigación, Innovación y Extensión (VIIE-UTP), for their support. During the preparation of this manuscript, the authors used Claude Opus 5 (Anthropic, PBC, San Francisco, CA, USA) for language editing and figure recommendations, and OpenAI's ChatGPT for manuscript editing. The authors have reviewed and edited the output and take full responsibility for the content of this publication.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}
